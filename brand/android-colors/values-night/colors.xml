@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark Mode: Desert Dusk -->
+    <color name="studio_bg">#20212B</color>
+    <color name="studio_surface">#292A36</color>
+    <color name="studio_surface_alt">#2D4354</color>
+    <color name="studio_border">#534145</color>
+    <color name="studio_text">#F5EFE6</color>
+    <color name="studio_text_highlight">#FED7A5</color>
+    <color name="studio_text_muted">#B8B4AC</color>
+    <color name="studio_accent">#FED7A5</color>
+    <color name="studio_accent_text">#20212B</color>
+    <color name="studio_success">#8B9382</color>
+
+    <!-- App Accents -->
+    <color name="accent_reelsonar">#6B92AE</color>
+    <color name="accent_savevault">#8B9382</color>
+    <color name="accent_nikonmonitor">#FED7A5</color>
+</resources>

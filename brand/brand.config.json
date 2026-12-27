@@ -1,0 +1,88 @@
+{
+  "brand": {
+    "nameEn": "Abdulrahman Studio",
+    "nameAr": "استوديو عبدالرحمن",
+    "shortEn": "Abdulrahman",
+    "shortAr": "عبدالرحمن",
+    "github": "https://github.com/abdulrahmannet",
+    "defaultLanguage": "ar",
+    "defaultTheme": "light"
+  },
+  "typography": {
+    "displayEn": "Exo 2",
+    "displayAr": "Scheherazade New",
+    "bodyEn": "Exo 2",
+    "bodyAr": "Scheherazade New",
+    "mono": "JetBrains Mono",
+    "baseSizeEn": "16px",
+    "baseSizeAr": "19px",
+    "lineHeightEn": 1.55,
+    "lineHeightAr": 1.9,
+    "numeralsAr": "arab",
+    "numeralsTech": "latn"
+  },
+  "geometry": {
+    "gridBase": "8px",
+    "radiusButton": "10px",
+    "radiusCard": "16px",
+    "radiusPill": "999px",
+    "iconLibrary": "Lucide",
+    "iconStroke": 1.75
+  },
+  "themes": {
+    "light": {
+      "name": "Warm Sandstone",
+      "background": "#F6F1E9",
+      "surface": "#FBF8F3",
+      "surfaceAlt": "#E7D4B5",
+      "border": "#D6C5AE",
+      "textPrimary": "#2D221B",
+      "textHighlight": "#5A3E2B",
+      "textMuted": "#786858",
+      "accent": "#C9794A",
+      "accentText": "#FBF8F3",
+      "accentSecondary": "#A68B6B",
+      "success": "#7A846A"
+    },
+    "dark": {
+      "name": "Desert Dusk",
+      "background": "#20212B",
+      "surface": "#292A36",
+      "surfaceAlt": "#2D4354",
+      "border": "#534145",
+      "textPrimary": "#F5EFE6",
+      "textHighlight": "#FED7A5",
+      "textMuted": "#B8B4AC",
+      "accent": "#FED7A5",
+      "accentText": "#20212B",
+      "accentSecondary": "#9E6752",
+      "success": "#8B9382"
+    }
+  },
+  "apps": [
+    {
+      "id": "reelsonar",
+      "name": "ReelSonar",
+      "taglineEn": "Radar & Filter",
+      "taglineAr": "رادار وفلتر",
+      "accentLight": "#2D4354",
+      "accentDark": "#6B92AE"
+    },
+    {
+      "id": "savevault",
+      "name": "SaveVault",
+      "taglineEn": "Smart Archive",
+      "taglineAr": "خزنة ذكية",
+      "accentLight": "#7A846A",
+      "accentDark": "#8B9382"
+    },
+    {
+      "id": "nikonmonitor",
+      "name": "NikonMonitor",
+      "taglineEn": "Cinema Field Monitor",
+      "taglineAr": "شاشة كاميرا سينمائية",
+      "accentLight": "#C9794A",
+      "accentDark": "#FED7A5"
+    }
+  ]
+}
