@@ -43,7 +43,9 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+        run: |
+          chmod +x ./gradlew
+          bash ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
 
       - name: Name the APK
         run: |
@@ -84,7 +86,7 @@ jobs:
           --icon assets/astroplay.ico
           --add-data "astroplay/web;astroplay/web"
           --exclude-module tkinter --exclude-module unittest --exclude-module pydoc
-          --exclude-module test --exclude-module lib2to3 --exclude-module distutils
+          --exclude-module test
           --collect-binaries vgamepad --collect-data vgamepad
           run.py
 
