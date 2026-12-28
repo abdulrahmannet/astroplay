@@ -1,0 +1,124 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-dev"; fi
+          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Restore signing key (optional)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/astroplay.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/astroplay.jks" >> "$GITHUB_ENV"
+          else
+            echo "No keystore secret: the APK will be signed with the debug key (installable, but not upgradable from a differently signed build)."
+          fi
+
+      - name: Test + build release APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          bash ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/AstroPlay-android-${VERSION_NAME}.apk"
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: dist/*.apk }
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-dev"; fi
+          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
+          python tools/stamp_version.py "$V"
+
+      - name: Install
+        run: |
+          python -m pip install websockets segno psutil pyinstaller
+          python tools/install_vgamepad.py
+
+      - name: Unit tests
+        working-directory: server
+        run: python -m unittest discover -s tests
+
+      - name: Build exe (single small file, no console)
+        working-directory: server
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name AstroPlay
+          --icon assets/astroplay.ico
+          --add-data "astroplay/web;astroplay/web"
+          --add-data "astroplay/profiles;astroplay/profiles"
+          --exclude-module tkinter --exclude-module unittest --exclude-module pydoc
+          --exclude-module test
+          --collect-binaries vgamepad --collect-data vgamepad
+          run.py
+
+      - name: Smoke test the packaged exe
+        shell: pwsh
+        run: |
+          $p = Start-Process server\dist\AstroPlay.exe -ArgumentList '--mock','--no-window','--ws-port','18765','--udp-port','18766' -PassThru
+          Start-Sleep -Seconds 8
+          python tools/smoke.py
+          Stop-Process -Id $p.Id -Force
+
+      - name: Name the exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item server\dist\AstroPlay.exe "dist\AstroPlay-windows-$env:VERSION_NAME.exe"
+          Get-ChildItem dist | Format-Table Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/*.exe }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

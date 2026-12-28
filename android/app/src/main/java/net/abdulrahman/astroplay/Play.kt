@@ -103,7 +103,7 @@ object ActiveMixer { @Volatile var m: Mixer? = null }
 
 /** Landscape + immersive + keep-screen-on while a pad is on screen. */
 @Composable
-fun GameWindow() {
+fun GameWindow(keepOn: Boolean = Settings.keepOn) {
     val act = LocalContext.current.findActivity() ?: return
     DisposableEffect(Unit) {
         val w = act.window
@@ -112,7 +112,7 @@ fun GameWindow() {
         ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         ctl.hide(WindowInsetsCompat.Type.systemBars())
         if (Build.VERSION.SDK_INT >= 28) w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
-        if (Settings.keepOn) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (keepOn) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             ctl.show(WindowInsetsCompat.Type.systemBars())

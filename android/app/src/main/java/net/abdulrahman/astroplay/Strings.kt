@@ -35,6 +35,12 @@ object S {
         "err_token" to "Wrong pairing code. Scan the code from the PC again.", "err_version" to "App and PC versions do not match. Update both.",
         "err_full" to "The PC already has 4 controllers connected.", "err_driver" to "The PC could not create a virtual controller. Install the ViGEmBus driver.",
         "err_kicked" to "Disconnected from the PC.", "err_unreachable" to "Could not reach the PC. Check the network, the firewall and that the PC app is open.",
+        "flightgear" to "FlightGear", "fg_sub" to "Wireless joystick & essential cockpit controls", "fg_ip" to "PC IP", "fg_port" to "Port",
+        "fg_connect" to "Connect", "fg_disconnect" to "Disconnect", "fg_connected" to "Connected", "fg_connecting" to "Connecting… (auto-reconnect)", "fg_disconnected" to "Disconnected",
+        "fg_fly" to "Start flying", "fg_settings" to "FlightGear settings", "fg_invert" to "Invert pitch (Y)", "fg_sens" to "Stick sensitivity", "fg_dead" to "Stick deadzone", "fg_haptic" to "Haptic feedback",
+        "fg_how" to "Start FlightGear with the web server enabled (launcher: Settings > Additional Settings):",
+        "fg_fw" to "Allow FlightGear in Windows Firewall (private network), then enter the PC IP shown in the AstroPlay PC app.",
+        "fg_note" to "FlightGear is an independent open-source project; its logo belongs to its authors. No affiliation or endorsement.",
     )
 
     private val ar = mapOf(
@@ -64,5 +70,11 @@ object S {
         "err_token" to "كود الاقتران غير صحيح. امسح الكود من الكمبيوتر مرة أخرى.", "err_version" to "إصدار التطبيق لا يطابق إصدار الكمبيوتر. حدّث الاثنين.",
         "err_full" to "الكمبيوتر لديه ٤ أذرع متصلة بالفعل.", "err_driver" to "تعذّر إنشاء ذراع افتراضية على الكمبيوتر. ثبّت تعريف ViGEmBus.",
         "err_kicked" to "تم فصلك من الكمبيوتر.", "err_unreachable" to "تعذّر الوصول للكمبيوتر. تأكد من الشبكة وجدار الحماية وأن برنامج الكمبيوتر مفتوح.",
+        "flightgear" to "FlightGear", "fg_sub" to "جويستيك لاسلكي وأدوات قمرة القيادة الأساسية", "fg_ip" to "عنوان الكمبيوتر", "fg_port" to "المنفذ",
+        "fg_connect" to "اتصال", "fg_disconnect" to "قطع الاتصال", "fg_connected" to "متصل", "fg_connecting" to "جارٍ الاتصال… (إعادة اتصال تلقائية)", "fg_disconnected" to "غير متصل",
+        "fg_fly" to "ابدأ الطيران", "fg_settings" to "إعدادات FlightGear", "fg_invert" to "عكس الـ Pitch (محور Y)", "fg_sens" to "حساسية العصا", "fg_dead" to "المنطقة الميتة للعصا", "fg_haptic" to "الاهتزاز",
+        "fg_how" to "شغّل FlightGear مع تفعيل خادم الويب (من المشغّل: Settings ← Additional Settings):",
+        "fg_fw" to "اسمح لـ FlightGear في جدار حماية ويندوز (الشبكة الخاصة)، ثم اكتب عنوان الكمبيوتر الظاهر في برنامج AstroPlay.",
+        "fg_note" to "FlightGear مشروع مفتوح المصدر مستقل، وشعاره لأصحابه. لا توجد أي تبعية أو رعاية.",
     )
 }

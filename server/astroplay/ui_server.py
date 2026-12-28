@@ -32,8 +32,8 @@ mimetypes.add_type("text/javascript", ".js")
 class Core:
     """Everything the UI talks to."""
 
-    def __init__(self, cfg: dict, server: GamepadServer, mock: bool, exe_cmd: str):
-        self.cfg, self.server, self.mock, self.exe_cmd = cfg, server, mock, exe_cmd
+    def __init__(self, cfg: dict, server: GamepadServer, mock: bool, exe_cmd: str, fg=None):
+        self.cfg, self.server, self.mock, self.exe_cmd, self.fg = cfg, server, mock, exe_cmd, fg
         self.secret = secrets.token_urlsafe(16)
         self.log = deque(maxlen=80)
         self.driver_ok, self.driver_msg = check_driver(mock)
@@ -78,6 +78,7 @@ class Core:
                 "clients": self.server.snapshot(),
                 "driver": {"ok": self.driver_ok, "msg": self.driver_msg},
                 "usb": self.usb_state, "task": self.task, "log": list(self.log),
+                "fg": self.fg.status() if self.fg else None,
                 "settings": {"theme": self.cfg["theme"], "lang": self.cfg["lang"],
                              "usb_auto": self.cfg.get("usb_auto", True),
                              "autostart": config.autostart_enabled()}}
@@ -125,6 +126,12 @@ class Core:
             self.driver_ok, self.driver_msg = check_driver(self.mock)
             if self.driver_ok:
                 self.task["driver_install"] = ""
+        elif name == "fg_setup" and self.fg:
+            if body.get("preset") in self.fg.p["presets"]:
+                self.fg.preset = c["fg_preset"] = body["preset"]
+            if "enabled" in body:
+                self.fg.enabled = c["fg_enabled"] = bool(body["enabled"])
+            config.save(c)
         elif name == "quit":
             self.quit_event.set()
         return {"ok": True}

@@ -90,3 +90,7 @@ pre.log { margin: var(--space-3) 0 0; max-height: 140px; overflow: auto; backgro
 #toast span { background: var(--text-highlight); color: var(--bg); padding: 8px 16px; border-radius: var(--radius-pill); opacity: 0; transform: translateY(8px); transition: .2s; }
 #toast.show span { opacity: 1; transform: none; }
 [data-theme="dark"] #toast span { color: var(--accent-text); }
+
+.fg-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.fg-head img { border-radius: 10px; flex: none; }
+code { font-family: var(--font-mono); }

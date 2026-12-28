@@ -49,6 +49,7 @@ sealed interface Screen {
     data object Connect : Screen
     data class Play(val id: String) : Screen
     data class Edit(val id: String) : Screen
+    data object FlightGear : Screen
 }
 
 @Composable
@@ -64,8 +65,10 @@ fun Root(onScan: () -> Unit) {
                 screen = if (l != null && l.builtin) Screen.Edit(LayoutStore.duplicate(l, S.t(l.name)).id) else Screen.Edit(id)
             },
             onNew = { screen = Screen.Edit(LayoutStore.duplicate(Builtins.game, S.t("new_layout")).id) },
+            onFly = { screen = Screen.FlightGear },
         )
         Screen.Connect -> ConnectScreen({ screen = Screen.Main }, onScan)
+        Screen.FlightGear -> FlightGearCockpit { screen = Screen.Main }
         is Screen.Play -> { val l = LayoutStore.find(s.id); if (l == null) screen = Screen.Main else PlayScreen(l) { screen = Screen.Main } }
         is Screen.Edit -> {
             val l = LayoutStore.find(s.id)
@@ -76,22 +79,24 @@ fun Root(onScan: () -> Unit) {
 }
 
 @Composable
-fun MainShell(tab: Int, onTab: (Int) -> Unit, onConnect: () -> Unit, onPlay: (String) -> Unit, onEdit: (String) -> Unit, onNew: () -> Unit) {
+fun MainShell(tab: Int, onTab: (Int) -> Unit, onConnect: () -> Unit, onPlay: (String) -> Unit, onEdit: (String) -> Unit, onNew: () -> Unit, onFly: () -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().background(p.bg).systemBarsPadding()) {
         Box(Modifier.weight(1f)) {
             when (tab) {
                 0 -> HomeScreen(onConnect, onPlay)
                 1 -> LayoutsScreen(onPlay, onEdit, onNew)
+                3 -> FlightGearTab(onFly)
                 else -> SettingsScreen()
             }
         }
         Row(Modifier.fillMaxWidth().background(p.surface).border(BorderStroke(1.dp, p.border)).padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf(Triple(0, R.drawable.ic_house, "home"), Triple(1, R.drawable.ic_layout_grid, "layouts"), Triple(2, R.drawable.ic_settings, "settings")).forEach { (i, icon, key) ->
+            listOf(Triple(0, R.drawable.ic_house, "home"), Triple(1, R.drawable.ic_layout_grid, "layouts"), Triple(3, R.drawable.fg_logo, "flightgear"), Triple(2, R.drawable.ic_settings, "settings")).forEach { (i, icon, key) ->
                 val on = tab == i
                 Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable { onTab(i) }.padding(horizontal = 20.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) p.accent else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 18.dp, vertical = 4.dp)) {
-                        Ic(icon, tint = if (on) p.accentText else p.muted)
+                        if (icon == R.drawable.fg_logo) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), null, Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)))
+                        else Ic(icon, tint = if (on) p.accentText else p.muted)
                     }
                     Txt(S.t(key), Ty.Small, color = if (on) p.highlight else p.muted, bold = on)
                 }

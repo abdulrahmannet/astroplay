@@ -1,0 +1,110 @@
+:root {
+  /* Fonts */
+  --font-en: "Exo 2", system-ui, sans-serif;
+  --font-ar: "Scheherazade New", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Geometry (8px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radius-btn: 10px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+
+  /* Default: Warm Sandstone (Light Mode) */
+  --bg: #f6f1e9;
+  --surface: #fbf8f3;
+  --surface-alt: #e7d4b5;
+  --border: #d6c5ae;
+  --text: #2d221b;
+  --text-highlight: #5a3e2b;
+  --text-muted: #786858;
+  --accent: #c9794a;
+  --accent-text: #fbf8f3;
+  --accent-secondary: #a68b6b;
+  --success: #7a846a;
+  --shadow-card: 0 8px 24px rgba(90, 62, 43, 0.08);
+}
+
+[data-theme="dark"] {
+  /* Desert Dusk (Dark Mode) */
+  --bg: #20212b;
+  --surface: #292a36;
+  --surface-alt: #2d4354;
+  --border: #534145;
+  --text: #f5efe6;
+  --text-highlight: #fed7a5;
+  --text-muted: #b8b4ac;
+  --accent: #fed7a5;
+  --accent-text: #20212b;
+  --accent-secondary: #9e6752;
+  --success: #8b9382;
+  --shadow-card: none;
+}
+
+/* App Accents (Light default, Dark override) */
+[data-app="reelsonar"] { --app-accent: #2d4354; }
+[data-theme="dark"][data-app="reelsonar"] { --app-accent: #6b92ae; }
+
+[data-app="savevault"] { --app-accent: #7a846a; }
+[data-theme="dark"][data-app="savevault"] { --app-accent: #8b9382; }
+
+[data-app="nikonmonitor"] { --app-accent: #c9794a; }
+[data-theme="dark"][data-app="nikonmonitor"] { --app-accent: #fed7a5; }
+
+/* Language-aware Typography */
+html:lang(en) {
+  --font-ui: var(--font-en);
+  --font-size-body: 16px;
+  --line-height-body: 1.55;
+  --tracking-btn: 0.02em;
+}
+
+html:lang(ar) {
+  --font-ui: var(--font-ar), var(--font-en);
+  --font-size-body: 19px;
+  --line-height-body: 1.9;
+  --tracking-btn: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.brand-en,
+.tech-num,
+code {
+  font-family: var(--font-mono);
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-en {
+  font-family: var(--font-en);
+}
+
+button,
+.btn {
+  border-radius: var(--radius-btn);
+  letter-spacing: var(--tracking-btn);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}

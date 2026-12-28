@@ -40,4 +40,21 @@ class CoreTest {
         assertEquals(0f, SteerMath.output(3f, 0f, 60f, 10f, false), 0f)
         assertEquals(-1f, SteerMath.output(90f, 0f, 60f, 10f, true), 0f)
     }
+
+    @Test fun flightGearStickShaping() {
+        assertEquals(0f, FgLogic.shape(0.04f, 0.05f, 1f), 0f)
+        assertEquals(1f, FgLogic.shape(1f, 0.05f, 1f), 1e-6f)
+        assertEquals(0.4f, FgLogic.shape(0.8f, 0f, 0.5f), 1e-6f)
+        assertEquals(1f, FgLogic.elevator(1f, false, 0f, 1f), 0f)    // stick forward = nose down = + in FlightGear
+        assertEquals(-1f, FgLogic.elevator(1f, true, 0f, 1f), 0f)    // "Invert pitch"
+    }
+
+    @Test fun flightGearWebSocketBatch() {
+        val m = linkedMapOf<String, Any>(FgPaths.AILERON to 0.5, FgPaths.GEAR to true, FgPaths.PARKING to 1)
+        assertEquals(
+            "{\"command\":\"set\",\"nodes\":[\"/controls/flight/aileron\",\"/controls/gear/gear-down\",\"/controls/gear/brake-parking\"],\"values\":[0.5000,true,1]}",
+            FgLogic.setBatch(m),
+        )
+        assertEquals(600.0, FgLogic.vsFpm(10.0), 1e-9)
+    }
 }

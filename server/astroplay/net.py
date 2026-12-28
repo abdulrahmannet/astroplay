@@ -32,6 +32,7 @@ class Session:
         self.transport = "ws"
         self.rtt: float | None = None
         self.last: PadState | None = None
+        self.fg_sub = False
         self._rate_n, self._rate_t, self.pps = 0, time.monotonic(), 0
 
     @property
@@ -98,7 +99,8 @@ class _Udp(asyncio.DatagramProtocol):
 
 
 class GamepadServer:
-    def __init__(self, ws_port: int, udp_port: int, token: str, pad_factory, on_event: EventCb, host="0.0.0.0"):
+    def __init__(self, ws_port: int, udp_port: int, token: str, pad_factory, on_event: EventCb, host="0.0.0.0", fg=None):
+        self.fg = fg
         self.ws_port, self.udp_port, self.token, self.host = ws_port, udp_port, token, host
         self.pad_factory, self.on_event = pad_factory, on_event
         self.sessions: dict[int, Session] = {}
@@ -142,8 +144,10 @@ class GamepadServer:
             return
         self._ready.set()
         wd = asyncio.create_task(self._watchdog())
+        tl = asyncio.create_task(self._tele_loop())
         await self._stop.wait()
         wd.cancel()
+        tl.cancel()
         ws_srv.close()
         await ws_srv.wait_closed()
         udp.close()
@@ -157,6 +161,23 @@ class GamepadServer:
             for s in list(self.sessions.values()):
                 if not s.neutral and now - s.last_rx > WATCHDOG_TIMEOUT:
                     s.release()
+
+    async def _tele_loop(self) -> None:
+        """10 Hz FlightGear telemetry to every phone that subscribed."""
+        while True:
+            await asyncio.sleep(0.1)
+            fg = self.fg
+            if not fg or not fg.connected:
+                continue
+            subs = [s for s in self.sessions.values() if s.fg_sub]
+            if not subs:
+                continue
+            msg = json.dumps({"t": "tele", "d": fg.telemetry()})
+            for s in subs:
+                try:
+                    await s.ws.send(msg)
+                except Exception:  # noqa: BLE001
+                    pass
 
     def _drop(self, s: Session) -> None:
         self.sessions.pop(s.sid, None)
@@ -230,6 +251,12 @@ class GamepadServer:
                         break
                     if m.get("t") == "stats" and isinstance(m.get("rtt"), (int, float)):
                         session.rtt = round(float(m["rtt"]), 1)
+                    elif m.get("t") == "fg" and self.fg:                 # {"t":"fg","c":"throttle","v":0.8}
+                        self.fg.control(str(m.get("c", "")), m.get("v"))
+                    elif m.get("t") == "fg_sub":                         # {"t":"fg_sub","on":true}
+                        session.fg_sub = bool(m.get("on"))
+                    elif m.get("t") == "fg_profile" and self.fg:         # phone asks what it can build
+                        await ws.send(json.dumps({"t": "fg_profile", "d": self.fg.public_profile(), "status": self.fg.status()}))
         except ConnectionClosed:
             pass
         finally:

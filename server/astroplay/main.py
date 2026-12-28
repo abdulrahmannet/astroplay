@@ -10,6 +10,7 @@ import time
 import urllib.request
 
 from . import VERSION, config, launcher
+from .flightgear import FGBridge
 from .net import GamepadServer
 from .pad import make_pad_factory
 from .ui_server import Core, start_ui_server
@@ -57,15 +58,18 @@ def main(argv=None) -> int:
         return 0
 
     holder: dict = {}
+    fg = FGBridge(port=cfg.get("fg_port", 5401), preset=cfg.get("fg_preset", "ga"), enabled=cfg.get("fg_enabled", True),
+                  log=lambda m: holder["core"].add_log(m))
     server = GamepadServer(cfg["ws_port"], cfg["udp_port"], cfg["token"], make_pad_factory(a.mock),
-                           lambda k, p: holder["core"].event(k, p))
-    core = Core(cfg, server, a.mock, _exe_cmd())
+                           lambda k, p: holder["core"].event(k, p), fg=fg)
+    core = Core(cfg, server, a.mock, _exe_cmd(), fg)
     holder["core"] = core
     try:
         server.start()
     except OSError as e:
         print(f"Cannot listen on ports {cfg['ws_port']}/{cfg['udp_port']}: {e}", file=sys.stderr)
         return 2
+    fg.start()
     core.add_log(f"Listening  ws:{cfg['ws_port']}/tcp  udp:{cfg['udp_port']}/udp")
     if not core.driver_ok:
         core.add_log(f"ViGEmBus driver not available: {core.driver_msg}")
@@ -92,6 +96,7 @@ def main(argv=None) -> int:
         pass
     finally:
         core.close()
+        fg.stop()
         server.stop()
         httpd.shutdown()
         try:

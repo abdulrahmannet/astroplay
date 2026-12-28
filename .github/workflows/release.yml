@@ -85,6 +85,7 @@ jobs:
           pyinstaller --noconfirm --onefile --windowed --name AstroPlay
           --icon assets/astroplay.ico
           --add-data "astroplay/web;astroplay/web"
+          --add-data "astroplay/profiles;astroplay/profiles"
           --exclude-module tkinter --exclude-module unittest --exclude-module pydoc
           --exclude-module test
           --collect-binaries vgamepad --collect-data vgamepad

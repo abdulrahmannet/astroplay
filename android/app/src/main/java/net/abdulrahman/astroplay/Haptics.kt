@@ -23,6 +23,11 @@ object Haptics {
         vib?.vibrate(VibrationEffect.createOneShot(12, amp(140)))
     }
 
+    /** same tick but controlled by a screen-specific switch (FlightGear settings) */
+    fun tapIf(on: Boolean) {
+        if (on) vib?.vibrate(VibrationEffect.createOneShot(12, amp(140)))
+    }
+
     /** rumble coming from the game on the PC (XInput motors, 0..255) */
     fun rumble(large: Int, small: Int) {
         if (!Settings.hapticGame) return

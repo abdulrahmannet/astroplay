@@ -28,6 +28,9 @@ Download both from the [latest release](../../releases/latest).
 - Up to 4 phones = 4 controllers; live input viewer and latency per device on the PC
 - Brand identity: Warm Sandstone (light, default) / Desert Dusk (dark), Arabic (default, RTL) + English
 
+## FlightGear (preview)
+Start FlightGear with `--httpd=8080`, open the **FlightGear** tab in the app, enter the PC IP and tap *Start flying*: joystick, throttle, rudder, trim/flaps/gear/brakes and live IAS/ALT/HDG/VS in a landscape HUD cockpit. See [docs/UPDATES.md](docs/UPDATES.md).
+
 ## How it stays fast
 Input is a fixed **20-byte binary packet** sent on every change and at ≥30 Hz as a heartbeat (up to ~120 Hz while touching). Wi-Fi uses UDP after a PONG proves it works, otherwise it falls back to the WebSocket automatically. The PC releases all buttons after 500 ms of silence, so a lost packet can never leave a button stuck. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
 

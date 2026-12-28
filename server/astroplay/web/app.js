@@ -22,6 +22,9 @@
       phone_found: "تم اكتشاف الهاتف", no_phone: "لم يُكتشف هاتف", unauthorized: "اقبل نافذة «السماح بتصحيح USB» على الهاتف",
       tunnel_on: "نفق USB يعمل", tunnel_off: "نفق USB غير مفعّل", setup_usb: "تفعيل الآن",
       closed: "تم إغلاق البرنامج. يمكنك إغلاق هذه النافذة.",
+      fg_sub: "ريموت مخصص لمحاكي الطيران", fg_on: "متصل بـ FlightGear", fg_wait: "بانتظار تشغيل FlightGear…", fg_off: "الربط متوقف",
+      fg_how: "شغّل FlightGear بهذه الخيارات (من المشغّل: Settings ← Additional Settings):", fg_preset: "نوع الطائرة", fg_enable: "تفعيل الربط",
+      fg_note: "FlightGear مشروع مفتوح المصدر مستقل، وشعاره لأصحابه. لا توجد أي تبعية أو رعاية.",
     },
     en: {
       connect: "Connect", devices: "Connected devices", version: "Version", settings: "Settings",
@@ -41,6 +44,9 @@
       phone_found: "Phone detected", no_phone: "No phone detected", unauthorized: "Accept the “Allow USB debugging” prompt on the phone",
       tunnel_on: "USB tunnel active", tunnel_off: "USB tunnel off", setup_usb: "Enable now",
       closed: "AstroPlay has exited. You can close this window.",
+      fg_sub: "Custom remotes for the flight simulator", fg_on: "Connected to FlightGear", fg_wait: "Waiting for FlightGear to start…", fg_off: "Bridge disabled",
+      fg_how: "Start FlightGear with these options (launcher: Settings > Additional Settings):", fg_preset: "Aircraft type", fg_enable: "Enable bridge",
+      fg_note: "FlightGear is an independent open-source project; its logo belongs to its authors. No affiliation or endorsement.",
     },
   };
 
@@ -162,6 +168,21 @@
       ${padSvg("d" + c.id)}</div>`;
   }
 
+  function fgCard() {
+    const f = S.fg;
+    if (!f) return "";
+    const on = f.enabled && f.connected;
+    return `<section class="card"><div class="fg-head"><img src="flightgear.svg" alt="FlightGear" width="44" height="44">
+        <div class="grow"><h2 style="margin:0">FlightGear</h2><div class="muted">${t("fg_sub")}</div></div>
+        ${chip(on ? "ok" : "warn", on ? t("fg_on") : f.enabled ? t("fg_wait") : t("fg_off"))}</div>
+      <div class="field"><span>${t("fg_enable")}</span><button class="switch" role="switch" data-act="fg_toggle" aria-checked="${f.enabled}"></button></div>
+      <div class="field"><span>${t("fg_preset")}</span><select data-act="fg_preset">${Object.entries(f.presets).map(([k, n]) => `<option value="${esc(k)}" ${k === f.preset ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+      <p class="muted" style="margin-top:8px">${t("fg_how")}</p>
+      <div class="addr" style="margin-top:6px"><code class="tech-num">${esc(f.args)}</code>
+        <button class="icon-btn" data-act="fg_copy" title="${t("copy_link")}" aria-label="${t("copy_link")}">${ic("copy")}</button></div>
+      <p class="muted" style="margin-top:8px;font-size:.8em">${t("fg_note")}</p></section>`;
+  }
+
   function devicesCard() {
     const body = S.clients.length
       ? S.clients.map(devHtml).join("")
@@ -201,14 +222,14 @@
   }
 
   function signature() {
-    return JSON.stringify([S.settings, S.ips, S.ip, S.uri, S.driver, S.usb, S.task, S.clients.map((c) => [c.id, c.name, c.mode, c.pad]),
+    return JSON.stringify([S.settings, S.ips, S.ip, S.uri, S.driver, S.usb, S.task, S.fg && [S.fg.enabled, S.fg.connected, S.fg.preset], S.clients.map((c) => [c.id, c.name, c.mode, c.pad]),
       ui.mode, ui.modal, ui.modal ? S.log : 0]);
   }
 
   function render() {
     applyTheme();
     $("#app").innerHTML = `<div class="shell"><div class="col">${driverBanner()}${connectCard()}${infoCard()}</div>
-      <div class="col">${devicesCard()}</div></div>${ui.modal ? settingsModal() : ""}`;
+      <div class="col">${devicesCard()}${fgCard()}</div></div>${ui.modal ? settingsModal() : ""}`;
   }
 
   function updateLive() {
@@ -238,6 +259,8 @@
     if (a === "scrim" && e.target !== el) return;
     try {
       if (a === "mode") { ui.mode = el.dataset.v; render(); }
+      else if (a === "fg_copy") { await navigator.clipboard.writeText(S.fg.args); toast(t("copied")); }
+      else if (a === "fg_toggle") { await api("fg_setup", { enabled: el.getAttribute("aria-checked") !== "true" }); await refresh(); }
       else if (a === "copy") { await navigator.clipboard.writeText(S.uri); toast(t("copied")); }
       else if (a === "settings") { ui.modal = true; render(); }
       else if (a === "close" || a === "scrim") { ui.modal = false; render(); }
@@ -250,6 +273,7 @@
     } catch (err) { toast(String(err.message || err)); }
   });
   document.addEventListener("change", async (e) => {
+    if (e.target.matches('select[data-act="fg_preset"]')) { await api("fg_setup", { preset: e.target.value }); await refresh(); return; }
     if (e.target.matches('select[data-act="ip"]')) { await api("select_ip", { ip: e.target.value }); await refresh(); }
   });
 

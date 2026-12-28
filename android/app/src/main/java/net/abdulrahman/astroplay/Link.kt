@@ -40,7 +40,7 @@ object Link {
         private set
 
     private val main = Handler(Looper.getMainLooper())
-    private val noDelay = object : SocketFactory() {
+    internal val noDelay = object : SocketFactory() {
         private val d = SocketFactory.getDefault()
         private fun cfg(s: Socket) = s.also { it.tcpNoDelay = true }
         override fun createSocket(): Socket = cfg(d.createSocket())

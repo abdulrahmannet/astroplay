@@ -12,7 +12,8 @@ CFG_FILE = APPDATA / "config.json"
 RUN_FILE = APPDATA / "run.json"
 
 DEFAULTS = {"token": "", "ws_port": DEFAULT_WS_PORT, "udp_port": DEFAULT_UDP_PORT,
-            "theme": "light", "lang": "ar", "ip": "", "usb_auto": True}
+            "theme": "light", "lang": "ar", "ip": "", "usb_auto": True,
+            "fg_enabled": True, "fg_port": 5401, "fg_preset": "ga"}
 
 
 def load() -> dict:

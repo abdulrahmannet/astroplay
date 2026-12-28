@@ -26,6 +26,14 @@ object Settings {
     var connMode by mutableStateOf("wifi")       // wifi | usb
     var pairing: Pairing? by mutableStateOf(null)
 
+    // FlightGear screen
+    var fgHost by mutableStateOf("")
+    var fgPort by mutableStateOf(8080)
+    var fgInvertPitch by mutableStateOf(false)
+    var fgSens by mutableFloatStateOf(1.0f)       // stick sensitivity multiplier 0.5..1.5
+    var fgDead by mutableFloatStateOf(5f)         // stick deadzone %, 0..30
+    var fgHaptic by mutableStateOf(true)
+
     fun init(ctx: Context) {
         sp = ctx.getSharedPreferences("astroplay", Context.MODE_PRIVATE)
         lang = sp.getString("lang", "ar") ?: "ar"
@@ -38,6 +46,12 @@ object Settings {
         keepOn = sp.getBoolean("keepOn", true)
         opacity = sp.getFloat("opacity", 0.92f)
         connMode = sp.getString("connMode", "wifi") ?: "wifi"
+        fgHost = sp.getString("fgHost", "") ?: ""
+        fgPort = sp.getInt("fgPort", 8080)
+        fgInvertPitch = sp.getBoolean("fgInvertPitch", false)
+        fgSens = sp.getFloat("fgSens", 1.0f)
+        fgDead = sp.getFloat("fgDead", 5f)
+        fgHaptic = sp.getBoolean("fgHaptic", true)
         val host = sp.getString("p_host", null)
         pairing = if (host == null) null else Pairing(
             host, sp.getInt("p_ws", 8765), sp.getInt("p_udp", 8766), sp.getString("p_token", "") ?: "", sp.getString("p_name", host) ?: host)
@@ -50,6 +64,8 @@ object Settings {
             .putFloat("sensitivity", sensitivity).putFloat("deadzone", deadzone)
             .putBoolean("invert", invert).putBoolean("keepOn", keepOn).putFloat("opacity", opacity)
             .putString("connMode", connMode)
+            .putString("fgHost", fgHost).putInt("fgPort", fgPort).putBoolean("fgInvertPitch", fgInvertPitch)
+            .putFloat("fgSens", fgSens).putFloat("fgDead", fgDead).putBoolean("fgHaptic", fgHaptic)
         pairing?.let { e.putString("p_host", it.host).putInt("p_ws", it.wsPort).putInt("p_udp", it.udpPort).putString("p_token", it.token).putString("p_name", it.name) }
         e.apply()
     }
