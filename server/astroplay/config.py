@@ -13,7 +13,7 @@ RUN_FILE = APPDATA / "run.json"
 
 DEFAULTS = {"token": "", "ws_port": DEFAULT_WS_PORT, "udp_port": DEFAULT_UDP_PORT,
             "theme": "light", "lang": "ar", "ip": "", "usb_auto": True,
-            "fg_enabled": True, "fg_port": 5401, "fg_preset": "ga"}
+            "fg_enabled": True, "fg_port": 5401, "fg_http_port": 8080, "fg_preset": "ga", "aliases": {}}
 
 
 def load() -> dict:

@@ -28,7 +28,7 @@ def open_window(url: str, profile_dir: str) -> subprocess.Popen | None:
     if exe:
         try:
             return subprocess.Popen(
-                [exe, f"--app={url}", f"--user-data-dir={profile_dir}", "--window-size=1040,680",
+                [exe, f"--app={url}", f"--user-data-dir={profile_dir}", "--window-size=1120,780",
                  "--no-first-run", "--no-default-browser-check", "--disable-extensions",
                  "--disable-background-networking", "--disable-sync", "--disk-cache-size=1"],
                 creationflags=0x08000000 if os.name == "nt" else 0)

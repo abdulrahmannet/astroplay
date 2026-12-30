@@ -92,24 +92,28 @@ fun AstroPlayTheme(content: @Composable () -> Unit) {
     }
 }
 
-enum class Ty { Body, Title, Label, Small }
+enum class Ty { Title, Heading, Body, Label, Small, Tiny }
 
-/** Brand typography: Exo 2 (EN) / Scheherazade New (AR) / JetBrains Mono (technical numbers). 16sp/1.55 EN, 19sp/1.9 AR. */
+/**
+ * Brand typography with a clear hierarchy: screen title 22sp, card title 17sp, body 14sp, label 13sp, small 11.5sp, tiny 10sp
+ * (Arabic is drawn ~7% larger because Scheherazade New has a smaller x-height than Exo 2). Exo 2 (EN) / Scheherazade New (AR) /
+ * JetBrains Mono (technical text, always left-to-right).
+ */
 @Composable
 fun Txt(
     text: String, ty: Ty = Ty.Body, modifier: Modifier = Modifier, color: Color = LocalPalette.current.text,
     mono: Boolean = false, bold: Boolean = false, maxLines: Int = Int.MAX_VALUE, align: TextAlign? = null,
 ) {
     val ar = Settings.lang == "ar"
-    val base = if (ar) 19f else 16f
-    val size = base * when (ty) { Ty.Body -> 1f; Ty.Title -> 1.35f; Ty.Label -> 0.95f; Ty.Small -> 0.8f }
+    val base = when (ty) { Ty.Title -> 22f; Ty.Heading -> 17f; Ty.Body -> 14f; Ty.Label -> 13f; Ty.Small -> 11.5f; Ty.Tiny -> 10f }
+    val size = if (ar && !mono) base * 1.07f else base
     val family = if (mono) MonoFamily else if (ar) ArFamily else ExoFamily
     BasicText(
         text, modifier,
         style = TextStyle(
-            color = color, fontFamily = family, fontSize = (if (mono) size * 0.85f else size).sp,
-            lineHeight = (size * (if (ar) 1.9f else 1.55f)).sp,
-            fontWeight = if (bold || ty == Ty.Title) FontWeight.SemiBold else FontWeight.Normal,
+            color = color, fontFamily = family, fontSize = (if (mono) size * 0.9f else size).sp,
+            lineHeight = (size * (if (ar && !mono) 1.7f else 1.45f)).sp,
+            fontWeight = if (bold || ty == Ty.Title || ty == Ty.Heading) FontWeight.SemiBold else FontWeight.Normal,
             textDirection = if (mono) TextDirection.Ltr else TextDirection.Content, textAlign = align ?: TextAlign.Unspecified,
         ),
         maxLines = maxLines, overflow = TextOverflow.Ellipsis,

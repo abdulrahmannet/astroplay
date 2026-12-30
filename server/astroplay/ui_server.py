@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import os
+import subprocess
+import urllib.request
 import secrets
 import socket
 import sys
@@ -42,7 +45,12 @@ class Core:
         self.last_poll = time.monotonic()
         self.quit_event = threading.Event()
         self._stop_usb = threading.Event()
+        self.fg_http_ok: bool | None = None
+        self.server.aliases = cfg.setdefault("aliases", {})
+        if self.fg and self.fg.preset not in self.fg.p["presets"]:
+            self.fg.preset = cfg["fg_preset"] = next(iter(self.fg.p["presets"]))
         threading.Thread(target=self._usb_loop, daemon=True, name="usb").start()
+        threading.Thread(target=self._fg_probe, daemon=True, name="fgprobe").start()
 
     def event(self, kind: str, payload) -> None:
         if kind == "log":
@@ -64,6 +72,25 @@ class Core:
             except Exception:  # noqa: BLE001
                 pass
 
+    def _fg_probe(self) -> None:
+        """is FlightGear's web server (--httpd) answering on this PC?"""
+        while not self._stop_usb.wait(3):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{self.cfg.get('fg_http_port', 8080)}/json/sim/aircraft", timeout=0.8).read(1)
+                self.fg_http_ok = True
+            except Exception:  # noqa: BLE001
+                self.fg_http_ok = False
+
+    def fg_state(self) -> dict | None:
+        if not self.fg:
+            return None
+        st = self.fg.status()
+        http, tel = self.cfg.get("fg_http_port", 8080), self.cfg.get("fg_port", 5401)
+        st.update(http_port=http, telnet_port=tel, http_ok=self.fg_http_ok, telnet_ok=bool(st["connected"]),
+                  args=f"--httpd={http} --telnet={tel}",
+                  presets={k: {"name": v["name"], "desc_en": v.get("desc_en", ""), "desc_ar": v.get("desc_ar", "")} for k, v in self.fg.p["presets"].items()})
+        return st
+
     def current_ip(self, ips: list[dict]) -> str:
         want = self.cfg.get("ip")
         return want if any(i["ip"] == want for i in ips) else ips[0]["ip"]
@@ -78,7 +105,8 @@ class Core:
                 "clients": self.server.snapshot(),
                 "driver": {"ok": self.driver_ok, "msg": self.driver_msg},
                 "usb": self.usb_state, "task": self.task, "log": list(self.log),
-                "fg": self.fg.status() if self.fg else None,
+                "fg": self.fg_state(),
+                "firewall_cmd": f'netsh advfirewall firewall add rule name="AstroPlay" dir=in action=allow protocol=TCP localport={self.cfg["ws_port"]} profile=private && netsh advfirewall firewall add rule name="AstroPlay UDP" dir=in action=allow protocol=UDP localport={self.cfg["udp_port"]} profile=private',
                 "settings": {"theme": self.cfg["theme"], "lang": self.cfg["lang"],
                              "usb_auto": self.cfg.get("usb_auto", True),
                              "autostart": config.autostart_enabled()}}
@@ -131,10 +159,51 @@ class Core:
                 self.fg.preset = c["fg_preset"] = body["preset"]
             if "enabled" in body:
                 self.fg.enabled = c["fg_enabled"] = bool(body["enabled"])
+            for key, cfgkey in (("http_port", "fg_http_port"), ("telnet_port", "fg_port")):
+                try:
+                    v = int(body.get(key, 0))
+                except (TypeError, ValueError):
+                    v = 0
+                if 1 <= v <= 65535:
+                    c[cfgkey] = v
+                    if cfgkey == "fg_port":
+                        self.fg.set_port(v)
             config.save(c)
+        elif name == "rename":
+            self.server.rename(int(body.get("id", 0)), str(body.get("name", "")))
+            config.save(c)
+        elif name == "rumble_test":
+            self.server.rumble_test(int(body.get("id", 0)))
+        elif name == "usb_check":
+            self.usb_state = usb.status(c["ws_port"])
+            return {"ok": True, **self.usb_state}
+        elif name == "firewall_open":
+            if os.name == "nt":
+                try:
+                    subprocess.Popen(["control", "firewall.cpl"])
+                    return {"ok": True}
+                except OSError as e:
+                    return {"ok": False, "msg": str(e)}
+            return {"ok": False, "msg": "Windows only"}
+        elif name == "update_check":
+            return self._update_check()
         elif name == "quit":
             self.quit_event.set()
         return {"ok": True}
+
+    def _update_check(self) -> dict:
+        try:
+            req = urllib.request.Request("https://api.github.com/repos/abdulrahmannet/astroplay/releases/latest", headers={"User-Agent": "AstroPlay"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                j = json.load(r)
+            latest = str(j.get("tag_name", "")).lstrip("v")
+
+            def key(v: str):
+                return tuple(int(x) for x in v.split("-")[0].split(".") if x.isdigit())
+            newer = bool(latest) and key(latest) > key(VERSION)
+            return {"ok": True, "latest": latest, "newer": newer, "url": j.get("html_url", "")}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "msg": type(e).__name__}
 
     def close(self) -> None:
         self._stop_usb.set()

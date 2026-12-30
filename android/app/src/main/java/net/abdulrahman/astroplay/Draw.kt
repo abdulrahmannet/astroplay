@@ -112,10 +112,10 @@ private fun DrawScope.glyph(m: TextMeasurer, label: String, c: Offset, r: Float,
 }
 
 @Composable
-fun LayoutPreview(layout: PadLayout, modifier: Modifier = Modifier) {
+fun LayoutPreview(layout: PadLayout, modifier: Modifier = Modifier, ratio: Float = 2.1f) {
     val pal = LocalPalette.current
     val m = rememberTextMeasurer(32)
-    Canvas(modifier.fillMaxWidth().aspectRatio(2.1f).clip(RoundedCornerShape(12.dp)).background(pal.bg)) {
+    Canvas(modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(12.dp)).background(pal.bg)) {
         drawPad(layout, pal, m, 0.95f)
     }
 }

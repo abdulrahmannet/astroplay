@@ -1021,7 +1021,7 @@
  },
  "presets": {
   "ga": {
-   "name": "Light aircraft (Cessna 172 / piston)",
+   "name": "Fixed-wing (طائرة ثابتة الجناح)",
    "engines": 1,
    "autopilot": "generic",
    "panels": [
@@ -1032,10 +1032,12 @@
     "autopilot_generic",
     "radios",
     "view"
-   ]
+   ],
+   "desc_en": "Single engine, throttle + mixture + prop, generic autopilot (/autopilot/*).",
+   "desc_ar": "محرك واحد، خانق + خليط + مروحة، وطيار آلي عام (/autopilot/*)."
   },
   "airliner": {
-   "name": "Airliner / jet (IT-AUTOFLIGHT)",
+   "name": "Airliner / Jet (طائرة ركاب)",
    "engines": 2,
    "autopilot": "it",
    "panels": [
@@ -1047,10 +1049,12 @@
     "apu_electric",
     "radios",
     "view"
-   ]
+   ],
+   "desc_en": "Two engines (throttle goes to both), IT-AUTOFLIGHT autopilot, APU.",
+   "desc_ar": "محركان (الخانق يذهب للاثنين)، طيار IT-AUTOFLIGHT، وAPU."
   },
   "heli": {
-   "name": "Helicopter",
+   "name": "Helicopter (مروحية)",
    "engines": 1,
    "autopilot": "generic",
    "panels": [
@@ -1059,10 +1063,12 @@
     "lights",
     "radios",
     "view"
-   ]
+   ],
+   "desc_en": "One engine; collective is mapped to the throttle axis, no gear/flaps panels.",
+   "desc_ar": "محرك واحد، والـ Collective على محور الخانق، بدون لوحات العجلات والفلابس."
   },
   "fighter": {
-   "name": "Fighter / military jet",
+   "name": "Fighter (مقاتلة)",
    "engines": 1,
    "autopilot": "controls",
    "panels": [
@@ -1071,7 +1077,9 @@
     "gear_brakes",
     "lights",
     "view"
-   ]
+   ],
+   "desc_en": "One engine with afterburner, hook and armament controls.",
+   "desc_ar": "محرك واحد مع Afterburner وخطاف الهبوط وأدوات التسليح."
   }
  }
 }

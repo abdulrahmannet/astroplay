@@ -3,16 +3,21 @@ package net.abdulrahman.astroplay
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -24,11 +29,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,10 +42,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 const val REPO_URL = "https://github.com/abdulrahmannet/astroplay"
+
+private val OkGreen = Color(0xFF2ECC71)
+private val WarnAmber = Color(0xFFF5B041)
+private val BadRed = Color(0xFFE74C3C)
 
 sealed interface Screen {
     data object Main : Screen
@@ -78,27 +92,33 @@ fun Root(onScan: () -> Unit) {
     }
 }
 
+// =====================================================================================================
+// Shell + bottom bar (4 equal tabs, one-line labels)
+// =====================================================================================================
 @Composable
 fun MainShell(tab: Int, onTab: (Int) -> Unit, onConnect: () -> Unit, onPlay: (String) -> Unit, onEdit: (String) -> Unit, onNew: () -> Unit, onFly: () -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize().background(p.bg).systemBarsPadding()) {
         Box(Modifier.weight(1f)) {
             when (tab) {
-                0 -> HomeScreen(onConnect, onPlay)
+                0 -> HomeScreen(onConnect, onPlay, onNew)
                 1 -> LayoutsScreen(onPlay, onEdit, onNew)
                 3 -> FlightGearTab(onFly)
                 else -> SettingsScreen()
             }
         }
-        Row(Modifier.fillMaxWidth().background(p.surface).border(BorderStroke(1.dp, p.border)).padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf(Triple(0, R.drawable.ic_house, "home"), Triple(1, R.drawable.ic_layout_grid, "layouts"), Triple(3, R.drawable.fg_logo, "flightgear"), Triple(2, R.drawable.ic_settings, "settings")).forEach { (i, icon, key) ->
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.border))
+        Row(Modifier.fillMaxWidth().height(70.dp).background(p.surface)) {
+            listOf(Triple(0, R.drawable.ic_house, "home"), Triple(1, R.drawable.ic_layout_grid, "layouts"), Triple(3, R.drawable.ic_plane, "flightgear"), Triple(2, R.drawable.ic_sliders_horizontal, "settings")).forEach { (i, icon, key) ->
                 val on = tab == i
-                Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable { onTab(i) }.padding(horizontal = 20.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) p.accent else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 18.dp, vertical = 4.dp)) {
-                        if (icon == R.drawable.fg_logo) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), null, Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)))
-                        else Ic(icon, tint = if (on) p.accentText else p.muted)
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clickable { onTab(i) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) p.accent else Color.Transparent).padding(horizontal = 20.dp, vertical = 4.dp)) {
+                        Ic(icon, tint = if (on) p.accentText else p.muted, size = 22.dp)
                     }
-                    Txt(S.t(key), Ty.Small, color = if (on) p.highlight else p.muted, bold = on)
+                    Txt(S.t(key), Ty.Small, color = if (on) p.highlight else p.muted, bold = on, maxLines = 1, align = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
                 }
             }
         }
@@ -106,7 +126,21 @@ fun MainShell(tab: Int, onTab: (Int) -> Unit, onConnect: () -> Unit, onPlay: (St
 }
 
 @Composable
-private fun SectionTitle(text: String) = Txt(text, Ty.Label, color = LocalPalette.current.highlight, bold = true, modifier = Modifier.padding(top = 8.dp))
+private fun SectionTitle(text: String) = Txt(text, Ty.Heading, color = LocalPalette.current.highlight, modifier = Modifier.padding(top = 6.dp))
+
+@Composable
+private fun Badge(text: String, icon: Int? = null) {
+    val p = LocalPalette.current
+    Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.accent.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (icon != null) Ic(icon, tint = p.highlight, size = 12.dp)
+        Txt(text, Ty.Tiny, color = p.highlight, bold = true, maxLines = 1)
+    }
+}
+
+// =====================================================================================================
+// Home
+// =====================================================================================================
+private fun pingColor(ms: Float) = if (ms < 25f) OkGreen else if (ms < 60f) WarnAmber else BadRed
 
 @Composable
 fun StatusCard(onConnect: () -> Unit) {
@@ -114,7 +148,8 @@ fun StatusCard(onConnect: () -> Unit) {
     val st = Link.state
     Card {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(12.dp).clip(CircleShape).background(if (st is LinkState.Connected) p.success else p.border))
+            Box(Modifier.size(12.dp).clip(CircleShape).background(when (st) {
+                is LinkState.Connected -> OkGreen; is LinkState.Connecting -> WarnAmber; is LinkState.Failed -> BadRed; LinkState.Idle -> p.border }))
             Column(Modifier.weight(1f)) {
                 Txt(
                     when (st) {
@@ -122,18 +157,24 @@ fun StatusCard(onConnect: () -> Unit) {
                         is LinkState.Connecting -> S.t("connecting")
                         is LinkState.Failed -> S.errorText(st.code)
                         LinkState.Idle -> S.t("not_connected")
-                    }, Ty.Body, bold = true, color = p.highlight,
+                    }, Ty.Body, bold = true, color = p.highlight, maxLines = 2,
                 )
-                if (st is LinkState.Connected) Txt(
-                    "P${st.pad}  ·  " + (if (st.usb) "USB" else if (st.viaUdp) "Wi-Fi UDP" else "Wi-Fi WS") + (st.rttMs?.let { "  ·  ${"%.0f".format(it)} ms" } ?: ""),
-                    Ty.Small, color = p.muted, mono = true,
-                )
+                if (st is LinkState.Connected) Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Txt("P${st.pad} · " + (if (st.usb) "USB" else if (st.viaUdp) "Wi-Fi UDP" else "Wi-Fi WS"), Ty.Small, color = p.muted, mono = true, maxLines = 1)
+                    st.rttMs?.let { ms ->
+                        Box(Modifier.clip(RoundedCornerShape(999.dp)).background(pingColor(ms).copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 1.dp)) {
+                            Txt("${"%.0f".format(ms)} ms", Ty.Tiny, color = pingColor(ms), mono = true, bold = true, maxLines = 1)
+                        }
+                    }
+                }
             }
             if (st is LinkState.Connected || st is LinkState.Connecting) PButton(S.t("disconnect"), { Link.disconnect() }, filled = false)
             else PButton(S.t("connect"), onConnect, icon = R.drawable.ic_scan_qr_code)
         }
     }
 }
+
+fun layoutName(l: PadLayout) = if (l.builtin) S.t(l.name) else l.name
 
 @Composable
 fun LayoutCard(l: PadLayout, modifier: Modifier, onClick: () -> Unit) {
@@ -143,20 +184,33 @@ fun LayoutCard(l: PadLayout, modifier: Modifier, onClick: () -> Unit) {
         LayoutPreview(l)
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Txt(layoutName(l), Ty.Body, Modifier.weight(1f), maxLines = 1, bold = true)
-            if (l.gyro) Ic(R.drawable.ic_rotate_ccw, tint = p.accentSecondary(), size = 18.dp)
+            if (l.gyro) Badge(S.t("tilt_badge"), R.drawable.ic_rotate_ccw)
         }
     }
 }
 
-private fun Palette.accentSecondary() = secondary
-fun layoutName(l: PadLayout) = if (l.builtin) S.t(l.name) else l.name
+@Composable
+private fun NewLayoutCard(modifier: Modifier, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier.clip(shape).clickable(onClick = onClick).drawBehind {
+            drawRoundRect(p.border, cornerRadius = CornerRadius(16.dp.toPx()), style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f))))
+        }.padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2.1f), contentAlignment = Alignment.Center) { Ic(R.drawable.ic_plus, tint = p.accent, size = 30.dp) }
+        Txt(S.t("new_layout_card"), Ty.Body, Modifier.padding(horizontal = 4.dp), maxLines = 1, bold = true, color = p.accent)
+    }
+}
 
 @Composable
-private fun LayoutGrid(items: List<PadLayout>, onClick: (PadLayout) -> Unit) {
+private fun LayoutGrid(items: List<PadLayout>, onClick: (PadLayout) -> Unit, onNew: (() -> Unit)? = null) {
+    val cells: List<PadLayout?> = if (onNew != null) items + listOf<PadLayout?>(null) else items
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.chunked(2).forEach { row ->
+        cells.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { LayoutCard(it, Modifier.weight(1f)) { onClick(it) } }
+                row.forEach { c -> if (c == null) NewLayoutCard(Modifier.weight(1f)) { onNew?.invoke() } else LayoutCard(c, Modifier.weight(1f)) { onClick(c) } }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
@@ -164,18 +218,36 @@ private fun LayoutGrid(items: List<PadLayout>, onClick: (PadLayout) -> Unit) {
 }
 
 @Composable
-fun HomeScreen(onConnect: () -> Unit, onPlay: (String) -> Unit) {
+fun HomeScreen(onConnect: () -> Unit, onPlay: (String) -> Unit, onNew: () -> Unit) {
     val p = LocalPalette.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Ic(R.drawable.ic_gamepad_2, tint = p.accent, size = 28.dp)
+            Ic(R.drawable.ic_gamepad_2, tint = p.accent, size = 26.dp)
             Txt("AstroPlay", Ty.Title, color = p.highlight)
         }
         StatusCard(onConnect)
         SectionTitle(S.t("layouts"))
-        LayoutGrid(Builtins.all) { onPlay(it.id) }
+        LayoutGrid(Builtins.all, { onPlay(it.id) }, onNew)
         SectionTitle(S.t("custom_layouts"))
-        if (LayoutStore.custom.isEmpty()) Txt(S.t("no_custom"), Ty.Small, color = p.muted) else LayoutGrid(LayoutStore.custom.toList()) { onPlay(it.id) }
+        if (LayoutStore.custom.isEmpty()) {
+            Card { Txt(S.t("empty_custom"), Ty.Small, color = p.muted) }
+        } else LayoutGrid(LayoutStore.custom.toList(), { onPlay(it.id) })
+    }
+}
+
+// =====================================================================================================
+// Layouts tab
+// =====================================================================================================
+@Composable
+private fun ActionChip(icon: Int, text: String, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier.height(40.dp).clip(shape).border(1.dp, p.border, shape).clickable(onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Ic(icon, tint = p.highlight, size = 18.dp)
+        Txt(text, Ty.Small, color = p.text, maxLines = 1)
     }
 }
 
@@ -183,23 +255,40 @@ fun HomeScreen(onConnect: () -> Unit, onPlay: (String) -> Unit) {
 fun LayoutsScreen(onPlay: (String) -> Unit, onEdit: (String) -> Unit, onNew: () -> Unit) {
     val p = LocalPalette.current
     var del by remember { mutableStateOf<PadLayout?>(null) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Txt(S.t("layouts"), Ty.Title, Modifier.weight(1f), color = p.highlight)
-            PButton(S.t("new_layout"), onNew, icon = R.drawable.ic_plus)
-        } }
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Txt(S.t("layouts"), Ty.Title, Modifier.weight(1f), color = p.highlight)
+                PButton(S.t("new_layout"), onNew, icon = R.drawable.ic_plus)
+            }
+        }
         items(Builtins.all + LayoutStore.custom.toList(), key = { it.id }) { l ->
-            Card(pad = 8.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.width(132.dp)) { LayoutPreview(l) }
-                    Column(Modifier.weight(1f)) {
-                        Txt(layoutName(l), Ty.Body, bold = true, maxLines = 1)
-                        Txt(S.t(if (l.builtin) "builtin" else "custom"), Ty.Small, color = p.muted)
+            Card(pad = 10.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.width(116.dp)) { LayoutPreview(l, ratio = 16f / 9f) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Txt(layoutName(l), Ty.Body, Modifier.weight(1f), maxLines = 1, bold = true)
+                            Box {
+                                Box(Modifier.clip(CircleShape).clickable { menuFor = l.id }.padding(6.dp)) { Ic(R.drawable.ic_ellipsis_vertical, tint = p.muted, size = 20.dp) }
+                                DropdownMenu(menuFor == l.id, { menuFor = null }, containerColor = p.surface) {
+                                    DropdownMenuItem(text = { Txt(S.t("edit"), Ty.Label) }, onClick = { menuFor = null; onEdit(l.id) })
+                                    DropdownMenuItem(text = { Txt(S.t("duplicate"), Ty.Label) }, onClick = { menuFor = null; LayoutStore.duplicate(l, layoutName(l) + " 2") })
+                                    if (!l.builtin) DropdownMenuItem(text = { Txt(S.t("delete"), Ty.Label, color = BadRed) }, onClick = { menuFor = null; del = l })
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Badge(S.t(if (l.builtin) "ready" else "custom"))
+                            if (l.gyro) Badge(S.t("tilt_badge"), R.drawable.ic_rotate_ccw)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ActionChip(R.drawable.ic_play, S.t("play")) { onPlay(l.id) }
+                            ActionChip(R.drawable.ic_pencil, S.t("edit")) { onEdit(l.id) }
+                            ActionChip(R.drawable.ic_copy, S.t("duplicate")) { LayoutStore.duplicate(l, layoutName(l) + " 2") }
+                        }
                     }
-                    RowIcon(R.drawable.ic_play) { onPlay(l.id) }
-                    RowIcon(R.drawable.ic_pencil) { onEdit(l.id) }
-                    RowIcon(R.drawable.ic_copy) { LayoutStore.duplicate(l, layoutName(l) + " 2") }
-                    if (!l.builtin) RowIcon(R.drawable.ic_trash) { del = l }
                 }
             }
         }
@@ -207,22 +296,20 @@ fun LayoutsScreen(onPlay: (String) -> Unit, onEdit: (String) -> Unit, onNew: () 
     del?.let { l ->
         AlertDialog(
             onDismissRequest = { del = null }, containerColor = p.surface,
-            title = { Txt(S.t("delete"), Ty.Title, color = p.highlight) }, text = { Txt(layoutName(l)) },
+            title = { Txt(S.t("delete"), Ty.Heading, color = p.highlight) }, text = { Txt(layoutName(l)) },
             confirmButton = { PButton(S.t("delete"), { LayoutStore.delete(l.id); del = null }) },
             dismissButton = { PButton(S.t("cancel"), { del = null }, filled = false) },
         )
     }
 }
 
-@Composable
-private fun RowIcon(icon: Int, onClick: () -> Unit) {
-    Box(Modifier.clip(CircleShape).clickable(onClick = onClick).padding(8.dp)) { Ic(icon, tint = LocalPalette.current.highlight) }
-}
-
+// =====================================================================================================
+// Settings
+// =====================================================================================================
 @Composable
 private fun SettingRow(title: String, sub: String? = null, content: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f)) { Txt(title); if (sub != null) Txt(sub, Ty.Small, color = LocalPalette.current.muted) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) { Txt(title, Ty.Body); if (sub != null) Txt(sub, Ty.Small, color = LocalPalette.current.muted) }
         content()
     }
 }
@@ -230,20 +317,25 @@ private fun SettingRow(title: String, sub: String? = null, content: @Composable 
 @Composable
 private fun SwitchRow(title: String, on: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) {
     val p = LocalPalette.current
-    SettingRow(title, sub) {
-        Switch(on, { onChange(it); Settings.save() }, colors = SwitchDefaults.colors(
-            checkedThumbColor = p.accentText, checkedTrackColor = p.accent, uncheckedThumbColor = p.muted, uncheckedTrackColor = p.bg, uncheckedBorderColor = p.border))
-    }
+    SettingRow(title, sub) { ToggleSwitch(on, { onChange(it); Settings.save() }, p.accent, p.accentText, p.bg, p.border, p.muted) }
 }
 
 @Composable
-private fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float>, unit: String, def: String, onChange: (Float) -> Unit) {
+private fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float>, unit: String, def: Float, onChange: (Float) -> Unit) {
     val p = LocalPalette.current
-    Column(Modifier.padding(vertical = 8.dp)) {
-        Row { Txt(title, modifier = Modifier.weight(1f)); Txt("${value.toInt()}$unit", color = p.highlight, mono = true, bold = true) }
-        Slider(value, { onChange(it) }, valueRange = range, onValueChangeFinished = { Settings.save() },
-            colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.surfaceAlt))
-        Txt(def, Ty.Small, color = p.muted, mono = true)
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Txt(title, Ty.Body, modifier = Modifier.weight(1f))
+            Txt("${value.roundToInt()}$unit", Ty.Label, color = p.highlight, mono = true, bold = true)
+        }
+        ThinSlider(value, range, onChange, Modifier.fillMaxWidth(), p.accent, p.surfaceAlt, onFinish = { Settings.save() })
+        Row(
+            Modifier.clip(RoundedCornerShape(6.dp)).clickable { onChange(def); Settings.save() }.padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Txt("${S.t("default")}: ${ltr("${def.roundToInt()}$unit")}", Ty.Small, color = p.muted)
+            Ic(R.drawable.ic_rotate_ccw, tint = p.muted, size = 14.dp)
+        }
     }
 }
 
@@ -252,7 +344,7 @@ fun SettingsScreen() {
     val p = LocalPalette.current
     val ctx = LocalContext.current
     val version = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" } catch (_: Exception) { "" } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Txt(S.t("settings"), Ty.Title, color = p.highlight)
         Card {
             SectionTitle(S.t("haptics"))
@@ -261,13 +353,13 @@ fun SettingsScreen() {
         }
         Card {
             SectionTitle(S.t("tilt_title"))
-            SliderRow(S.t("sensitivity"), Settings.sensitivity, 15f..90f, "°", S.t("default") + ": 60°") { Settings.sensitivity = it }
-            SliderRow(S.t("deadzone"), Settings.deadzone, 0f..50f, "%", S.t("default") + ": 10%") { Settings.deadzone = it }
+            SliderRow(S.t("sensitivity"), Settings.sensitivity, 15f..90f, "°", 60f) { Settings.sensitivity = it }
+            SliderRow(S.t("deadzone"), Settings.deadzone, 0f..50f, "%", 10f) { Settings.deadzone = it }
             SwitchRow(S.t("invert"), Settings.invert) { Settings.invert = it }
         }
         Card {
             SectionTitle(S.t("display"))
-            SliderRow(S.t("opacity"), Settings.opacity * 100f, 40f..100f, "%", S.t("default") + ": 92%") { Settings.opacity = it / 100f }
+            SliderRow(S.t("opacity"), Settings.opacity * 100f, 40f..100f, "%", 92f) { Settings.opacity = it / 100f }
             SwitchRow(S.t("keep_on"), Settings.keepOn) { Settings.keepOn = it }
             SettingRow(S.t("theme")) {
                 Seg(listOf("system" to S.t("system"), "light" to S.t("light"), "dark" to S.t("dark")), Settings.theme, { Settings.theme = it; Settings.save() })
@@ -294,7 +386,7 @@ fun ConnectScreen(onBack: () -> Unit, onScan: () -> Unit) {
     LaunchedEffect(st) { if (st is LinkState.Connected) onBack() }
     androidx.activity.compose.BackHandler(onBack = onBack)
 
-    Column(Modifier.fillMaxSize().background(p.bg).systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().background(p.bg).systemBarsPadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.clip(CircleShape).clickable(onClick = onBack).padding(8.dp)) { Ic(R.drawable.ic_x, tint = p.highlight) }
             Txt(S.t("connect"), Ty.Title, color = p.highlight)

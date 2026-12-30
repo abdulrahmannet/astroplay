@@ -59,10 +59,10 @@ object Builtins {
     ) + menu())
 
     val racing1 = PadLayout("builtin:racing1", "layout_racing1", true, true, listOf(
-        btn("lb", 0.04f, 0.14f, 0.13f, "LB", Btn.LB), btn("rb", 0.115f, 0.14f, 0.13f, "RB", Btn.RB),
-        btn("y", 0.10f, 0.44f, 0.15f, "Y", Btn.Y), btn("a", 0.10f, 0.76f, 0.15f, "A", Btn.A),
-        btn("x", 0.04f, 0.60f, 0.15f, "X", Btn.X), btn("b", 0.16f, 0.60f, 0.15f, "B", Btn.B),
-        btn("l3", 0.20f, 0.92f, 0.09f, "L3", Btn.L3), btn("r3", 0.27f, 0.92f, 0.09f, "R3", Btn.R3),
+        btn("lb", 0.065f, 0.16f, 0.13f, "LB", Btn.LB), btn("rb", 0.135f, 0.16f, 0.13f, "RB", Btn.RB),
+        btn("y", 0.12f, 0.44f, 0.15f, "Y", Btn.Y), btn("a", 0.12f, 0.76f, 0.15f, "A", Btn.A),
+        btn("x", 0.06f, 0.60f, 0.15f, "X", Btn.X), btn("b", 0.18f, 0.60f, 0.15f, "B", Btn.B),
+        btn("l3", 0.22f, 0.92f, 0.09f, "L3", Btn.L3), btn("r3", 0.29f, 0.92f, 0.09f, "R3", Btn.R3),
         dpad(0.40f, 0.72f, 0.36f), stick("rs", 0.58f, 0.72f, 0.32f, "R"),
         recenter(0.50f, 0.36f),
         pedal("lt", 0.82f, "LT"), pedal("rt", 0.92f, "RT"),

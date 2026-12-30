@@ -35,5 +35,10 @@ object Haptics {
         if (m == 0) vib?.cancel() else vib?.vibrate(VibrationEffect.createOneShot(1500, amp(m)))
     }
 
+    /** stronger pulse for warnings (blackout / redout G, fire ...) */
+    fun warn() {
+        if (Settings.fgHaptic) vib?.vibrate(VibrationEffect.createOneShot(180, amp(255)))
+    }
+
     fun stop() { vib?.cancel() }
 }

@@ -33,6 +33,10 @@ object Settings {
     var fgSens by mutableFloatStateOf(1.0f)       // stick sensitivity multiplier 0.5..1.5
     var fgDead by mutableFloatStateOf(5f)         // stick deadzone %, 0..30
     var fgHaptic by mutableStateOf(true)
+    var fgLeftHanded by mutableStateOf(false)      // false: stick right / throttle left (HOTAS)
+    var fgTelnetEnabled by mutableStateOf(false)
+    var fgTelnetPort by mutableStateOf(5500)
+    var fgTilt by mutableStateOf(false)            // tilt the phone to control pitch/roll
 
     fun init(ctx: Context) {
         sp = ctx.getSharedPreferences("astroplay", Context.MODE_PRIVATE)
@@ -52,6 +56,10 @@ object Settings {
         fgSens = sp.getFloat("fgSens", 1.0f)
         fgDead = sp.getFloat("fgDead", 5f)
         fgHaptic = sp.getBoolean("fgHaptic", true)
+        fgLeftHanded = sp.getBoolean("fgLeftHanded", false)
+        fgTelnetEnabled = sp.getBoolean("fgTelnetEnabled", false)
+        fgTelnetPort = sp.getInt("fgTelnetPort", 5500)
+        fgTilt = sp.getBoolean("fgTilt", false)
         val host = sp.getString("p_host", null)
         pairing = if (host == null) null else Pairing(
             host, sp.getInt("p_ws", 8765), sp.getInt("p_udp", 8766), sp.getString("p_token", "") ?: "", sp.getString("p_name", host) ?: host)
@@ -66,6 +74,7 @@ object Settings {
             .putString("connMode", connMode)
             .putString("fgHost", fgHost).putInt("fgPort", fgPort).putBoolean("fgInvertPitch", fgInvertPitch)
             .putFloat("fgSens", fgSens).putFloat("fgDead", fgDead).putBoolean("fgHaptic", fgHaptic)
+            .putBoolean("fgLeftHanded", fgLeftHanded).putBoolean("fgTelnetEnabled", fgTelnetEnabled).putInt("fgTelnetPort", fgTelnetPort).putBoolean("fgTilt", fgTilt)
         pairing?.let { e.putString("p_host", it.host).putInt("p_ws", it.wsPort).putInt("p_udp", it.udpPort).putString("p_token", it.token).putString("p_name", it.name) }
         e.apply()
     }

@@ -163,6 +163,11 @@ class FGBridge:
             th.start()
             self._threads.append(th)
 
+    def set_port(self, port: int) -> None:
+        if port != self.port:
+            self.port = port
+            self._drop("port changed")
+
     def stop(self) -> None:
         self._stop.set()
         self._drop("stopped")

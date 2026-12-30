@@ -33,6 +33,7 @@ class Session:
         self.rtt: float | None = None
         self.last: PadState | None = None
         self.fg_sub = False
+        self.alias = ""
         self._rate_n, self._rate_t, self.pps = 0, time.monotonic(), 0
 
     @property
@@ -67,7 +68,7 @@ class Session:
             self.pps = round((self.packets - self._rate_n) / (now - self._rate_t))
             self._rate_n, self._rate_t = self.packets, now
         s = self.last
-        return {"id": self.sid, "pad": self.index + 1, "name": self.name, "ip": self.remote_ip,
+        return {"id": self.sid, "pad": self.index + 1, "name": self.alias or self.name, "device": self.name, "ip": self.remote_ip,
                 "mode": self.mode, "transport": self.transport, "rtt": self.rtt, "pps": self.pps,
                 "since": self.since,
                 "input": None if s is None else {"b": s.buttons, "lt": s.lt, "rt": s.rt,
@@ -101,6 +102,7 @@ class _Udp(asyncio.DatagramProtocol):
 class GamepadServer:
     def __init__(self, ws_port: int, udp_port: int, token: str, pad_factory, on_event: EventCb, host="0.0.0.0", fg=None):
         self.fg = fg
+        self.aliases: dict = {}
         self.ws_port, self.udp_port, self.token, self.host = ws_port, udp_port, token, host
         self.pad_factory, self.on_event = pad_factory, on_event
         self.sessions: dict[int, Session] = {}
@@ -127,6 +129,30 @@ class GamepadServer:
         s = self.sessions.get(sid)
         if s and self.loop:
             asyncio.run_coroutine_threadsafe(s.ws.close(4010, "kicked"), self.loop)
+
+    def rename(self, sid: int, alias: str) -> None:
+        s = self.sessions.get(sid)
+        if s:
+            s.alias = alias.strip()[:30]
+            if s.alias:
+                self.aliases[s.name] = s.alias
+            else:
+                self.aliases.pop(s.name, None)
+
+    def rumble_test(self, sid: int) -> None:
+        """0.6 s full-strength rumble on the phone (proves the vibration path end to end)."""
+        s = self.sessions.get(sid)
+        if not (s and self.loop):
+            return
+
+        async def run():
+            try:
+                await s.ws.send(pack_rumble(255, 255))
+                await asyncio.sleep(0.6)
+                await s.ws.send(pack_rumble(0, 0))
+            except Exception:  # noqa: BLE001
+                pass
+        asyncio.run_coroutine_threadsafe(run(), self.loop)
 
     def snapshot(self) -> list[dict]:
         return [s.snapshot() for s in sorted(self.sessions.values(), key=lambda s: s.index)]
@@ -224,6 +250,7 @@ class GamepadServer:
                 await ws.close(4004, "pad error")
                 session = None
                 return
+            session.alias = str(self.aliases.get(name, ""))
             self.sessions[sid] = session
             await ws.send(json.dumps({"t": "welcome", "v": PROTOCOL_VERSION, "session": sid,
                                       "udp": self.udp_port, "pad": index + 1}))

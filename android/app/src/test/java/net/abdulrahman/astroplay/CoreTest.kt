@@ -57,4 +57,22 @@ class CoreTest {
         )
         assertEquals(600.0, FgLogic.vsFpm(10.0), 1e-9)
     }
+
+    @Test fun gForceAndWarningZones() {
+        assertEquals(1.0, FgLogic.gFromZAccel(-32.174), 1e-3)                       // spec: z-accel x -0.03108095
+        assertEquals(0, FgLogic.gZone(1.0)); assertEquals(1, FgLogic.gZone(5.0)); assertEquals(1, FgLogic.gZone(-0.5))
+        assertEquals(2, FgLogic.gZone(7.5)); assertEquals(2, FgLogic.gZone(-2.5))
+        assertEquals("+1.0G", FgLogic.fmtG(1.04))
+        assertTrue(FgLogic.highAoa(20.0)); assertTrue(!FgLogic.highAoa(null))
+    }
+
+    @Test fun pauseWritesBothFreezeProperties() {
+        assertEquals(listOf("/sim/freeze/master", "/sim/freeze/clock"), FgPaths.PAUSE_PROPS)
+        assertEquals(
+            "{\"command\":\"set\",\"nodes\":[\"/sim/freeze/master\",\"/sim/freeze/clock\"],\"values\":[true,true]}",
+            FgLogic.setBatch(linkedMapOf<String, Any>(FgPaths.FREEZE_MASTER to true, FgPaths.FREEZE_CLOCK to true)),
+        )
+        assertEquals("/engines/engine[0]", FgLogic.parentOf(FgPaths.N1))
+        assertEquals("timeout", FgLogic.friendlyError("SocketTimeoutException"))
+    }
 }
