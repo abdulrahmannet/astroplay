@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,8 +76,8 @@ fun Tile(label: String, value: String, modifier: Modifier = Modifier, small: Boo
 }
 
 /**
- * Touch button with press/release callbacks (hold = brakes). [led] != null draws a status LED bar (green/amber when ON, dark grey when OFF).
- * Labels may contain "\n"; [sub] is a tiny second line.
+- Touch button with press/release callbacks (hold = brakes). [led] != null draws a status LED bar (green/amber when ON, dark grey when OFF).
+- Labels may contain "\n"; [sub] is a tiny second line.
  */
 @Composable
 fun HudButton(
@@ -184,7 +185,7 @@ fun ThinSlider(value: Float, range: ClosedFloatingPointRange<Float>, onChange: (
         modifier.height(28.dp)
             .pointerInput(Unit) { detectTapGestures { o -> change(frac(o.x, size.width.toFloat())); fin() } }
             .pointerInput(Unit) {
-                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                detectHorizontalDragGestures(
                     onDragStart = { o -> change(frac(o.x, size.width.toFloat())) },
                     onDragEnd = { fin() }, onDragCancel = { fin() },
                     onHorizontalDrag = { c, _ -> c.consume(); change(frac(c.position.x, size.width.toFloat())) },
