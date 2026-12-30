@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, e.g. 1.1.0 (leave empty to only build)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -21,8 +26,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-dev"; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"
+          elif [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then V="$INPUT_VERSION"
+          else V="0.0.0-dev"; fi
           echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
           echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
 
@@ -65,8 +74,12 @@ jobs:
 
       - name: Version
         shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-dev"; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"
+          elif [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then V="$INPUT_VERSION"
+          else V="0.0.0-dev"; fi
           echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
           python tools/stamp_version.py "$V"
 
@@ -109,16 +122,44 @@ jobs:
         with: { name: windows, path: dist/*.exe }
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.version != '')
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
-      - name: Checksums
-        working-directory: dist
-        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Prepare release files and notes
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then TAG="$GITHUB_REF_NAME"; else TAG="v$INPUT_VERSION"; fi
+          V="${TAG#v}"
+          cd dist
+          cp "AstroPlay-android-$V.apk" AstroPlay-android.apk
+          cp "AstroPlay-windows-$V.exe" AstroPlay-windows.exe
+          sha256sum *.apk *.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cd ..
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          {
+            echo '<div align="center">'
+            echo
+            echo "[![Download for Android](https://img.shields.io/badge/Android-Download%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](${BASE}/AstroPlay-android.apk) [![Download for Windows](https://img.shields.io/badge/Windows-Download%20EXE-0078D4?style=for-the-badge&logo=windows&logoColor=white)](${BASE}/AstroPlay-windows.exe)"
+            echo
+            echo '</div>'
+            echo
+            cat RELEASE_NOTES.md
+          } > body.md
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: AstroPlay ${{ env.TAG }}
+          body_path: body.md
           files: dist/*
           generate_release_notes: true
+          make_latest: true
