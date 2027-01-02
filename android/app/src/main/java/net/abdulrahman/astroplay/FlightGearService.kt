@@ -36,6 +36,10 @@ object FlightGearService {
     var transport: String by mutableStateOf("")
         private set
 
+    /** result of [diagnose]: "" | running | ok | ip_mismatch | port_closed | pc_unreachable */
+    var diag: String by mutableStateOf("")
+        private set
+
     /** latest raw value of every watched property ("95.2", "true", ...) */
     val values = mutableStateMapOf<String, String>()
     val log = mutableStateListOf<String>()
@@ -111,6 +115,33 @@ object FlightGearService {
                 if (Settings.fgTelnetEnabled) telnet("run pause") else logLine("Tip: start FlightGear with --telnet=${Settings.fgTelnetPort} and enable Telnet in settings")
             } else logLine("PAUSE ${if (on) "ON" else "OFF"} confirmed")
         }, "fg-pause").also { it.isDaemon = true; it.start() }
+    }
+
+    private fun tcp(h: String, p: Int): Boolean = try { Socket().use { it.connect(InetSocketAddress(h, p), 1200); true } } catch (_: Exception) { false }
+
+    /**
+     * Works out WHY FlightGear is not reachable:
+     *  ok            - the address answers (then the problem is elsewhere, see the log)
+     *  ip_mismatch   - the saved address is stale: the paired PC answers on its AstroPlay port at a different address
+     *  port_closed   - the PC answers but FlightGear's web port does not (no --httpd=8080, wrong port, or Windows Firewall)
+     *  pc_unreachable- nothing answers at this address (wrong IP, different Wi-Fi, PC asleep)
+     */
+    fun diagnose() {
+        val h = Settings.fgHost.trim(); val p = Settings.fgPort
+        diag = "running"
+        Thread({
+            val pair = Settings.pairing
+            val pcHost = pair?.host?.takeIf { it != "127.0.0.1" }
+            val r = when {
+                h.isBlank() -> "pc_unreachable"
+                tcp(h, p) -> "ok"
+                pcHost != null && pcHost != h && tcp(pcHost, pair?.wsPort ?: 8765) -> "ip_mismatch"
+                tcp(h, pair?.wsPort ?: 8765) -> "port_closed"
+                else -> "pc_unreachable"
+            }
+            diag = r
+            logLine("diagnose: $r  ($h:$p)")
+        }, "fg-diag").also { it.isDaemon = true; it.start() }
     }
 
     fun telnet(cmd: String) {

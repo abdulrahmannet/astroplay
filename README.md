@@ -1,67 +1,78 @@
-[🇪🇬 النسخة العربية](./README.ar.md)
+<div align="center">
+
+<img src="brand/logo/astroplay-icon-256.png" width="112" alt="AstroPlay">
 
 # AstroPlay
 
-Turn an Android phone into a Windows Xbox 360 controller — over **Wi-Fi (UDP)** or **USB (adb reverse)**.
-Small, ad-free, no account, no analytics. An [Abdulrahman Studio](https://github.com/abdulrahmannet) app.
+**Turn your Android phone into a Windows game controller — and a FlightGear cockpit.**
+Wi-Fi or USB · QR pairing · free, no ads, no account
 
+<a href="../../releases/latest/download/AstroPlay-android.apk"><img alt="Download for Android (APK)" src="https://img.shields.io/badge/%F0%9F%93%B1%20Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" height="54"></a>
+&nbsp;
+<a href="../../releases/latest/download/AstroPlay-windows.exe"><img alt="Download for Windows (EXE)" src="https://img.shields.io/badge/%F0%9F%92%BB%20Download-Windows%20EXE-0078D4?style=for-the-badge&logo=windows&logoColor=white" height="54"></a>
+
+<sub>Windows 10 / 11 · Android 8.0+ · [All releases](../../releases) · [Arabic / العربية](./README.ar.md)</sub>
+
+</div>
+
+---
+
+## Get started in 3 steps
+1. **PC:** download and run `AstroPlay-windows.exe`. If it asks for the *ViGEmBus* driver, press **Install driver** (one-time admin prompt).
+2. **Phone:** install `AstroPlay-android.apk` (allow installs from this source).
+3. **Pair:** put the phone and PC on the same Wi-Fi, open AstroPlay on the phone → **Connect → Scan code** and scan the QR shown on the PC. Pick a layout and play.
+
+> **Prefer a cable?** Enable *USB debugging* on the phone, plug it in, open the **USB** tab in the PC app and scan the code once. The tunnel is enabled automatically.
+
+## What you get
 | | |
 |---|---|
-| **Android** (`AstroPlay-android-x.y.z.apk`) | Kotlin + Jetpack Compose, min Android 8.0. Multi-touch pads, tilt steering, haptics + game rumble, QR pairing, layout editor. |
-| **Windows** (`AstroPlay-windows-x.y.z.exe`) | One portable file. Emulates an Xbox 360 pad through the ViGEmBus driver. UI opens in a chrome-less Edge/Chrome window (already on your PC) so the exe stays small. |
+| 🎮 **Gamepad** | Xbox 360 controller on Windows: two sticks, D-pad, triggers, bumpers, L3/R3, Start/Back/Guide, full multi-touch |
+| 🏎️ **Racing** | Tilt the phone like a wheel. Adjustable sensitivity (15–90°), deadzone, invert and a Recenter button |
+| ✏️ **Your own layouts** | Drag, resize, add and remove controls; rename, duplicate, delete |
+| ✈️ **FlightGear** | Joystick + throttle + rudder, live HUD, G-force meter, four panels (Flight, Systems, AP & Nav, Tools) — see below |
+| 📳 **Haptics** | Button ticks and the game's real rumble on your phone |
+| 👥 **Up to 4 phones** | Four controllers at once, with live input view and latency per device |
+| 🎨 **Made to be small** | Light/dark themes, Arabic (RTL) and English, no ads, no tracking |
 
-Download both from the [latest release](../../releases/latest).
+## FlightGear
+1. Start FlightGear with `--httpd=8080` (launcher → *Settings → Additional Settings*).
+2. Allow FlightGear in Windows Firewall (private network).
+3. In the app open the **FlightGear** tab, enter your PC's IP, tap **Connect**, then **Start flying**.
 
-## Quick start
-1. **PC:** run `AstroPlay.exe`. If it says the ViGEmBus driver is missing press *Install driver* (UAC prompt, one time).
-2. **Wi-Fi:** phone + PC on the same network → in the app tap *Connect* → *Scan code*.
-   Windows Firewall prompt → allow on **Private** networks.
-3. **USB:** enable *USB debugging* on the phone, plug the cable. In the PC app open the **USB** tab → *Download ADB* (only if you don't have it). The tunnel is enabled automatically. In the app choose USB and scan the code once.
-   *(No developer options? Turn on USB tethering instead and use the Wi-Fi flow.)*
-4. Pick a layout (Game controller / Racing 1 / Racing 2 / your own) and play. Racing layouts steer by tilting the phone like a wheel.
+Need Pause to work over Telnet as well? Add `--telnet=5500` and enable it in the FlightGear settings dialog.
 
-## Features
-- Layouts: Game controller, Racing 1, Racing 2 + custom layouts (drag, resize, add, remove, rename, duplicate, delete)
-- Full multi-touch (gas + steering + nitro at once), D-pad with diagonals, 2 sticks, triggers, bumpers, L3/R3, Start/Back/Guide
-- Tilt steering: sensitivity 15–90° (default 60°), deadzone 0–50 % (default 10 %), invert, recenter button
-- Haptics: button ticks + real XInput rumble from the game
-- Up to 4 phones = 4 controllers; live input viewer and latency per device on the PC
-- Brand identity: Warm Sandstone (light, default) / Desert Dusk (dark), Arabic (default, RTL) + English
+## Troubleshooting
+| Problem | Try this |
+|---|---|
+| Phone can't connect | Same Wi-Fi? Allow AstroPlay in Windows Firewall (PC app → *Firewall help*). Some routers isolate devices ("AP isolation") — use USB instead. |
+| Windows warns about the EXE | The file is not code-signed yet. Compare its SHA-256 with `SHA256SUMS.txt` on the release page, then *More info → Run anyway*. |
+| No controller appears in games | Install the ViGEmBus driver from the PC app, then reboot if Windows asks. |
+| Steering is reversed | Settings → *Invert steering*. |
+| FlightGear controls do nothing | Check that FlightGear was started with `--httpd=8080` and read *Settings → Diagnostics* on the phone. Property names differ between aircraft. |
 
-## FlightGear (preview)
-Start FlightGear with `--httpd=8080`, open the **FlightGear** tab in the app, enter the PC IP and tap *Start flying*: joystick, throttle, rudder, trim/flaps/gear/brakes and live IAS/ALT/HDG/VS in a landscape HUD cockpit. See [docs/UPDATES.md](docs/UPDATES.md).
-
-## How it stays fast
-Input is a fixed **20-byte binary packet** sent on every change and at ≥30 Hz as a heartbeat (up to ~120 Hz while touching). Wi-Fi uses UDP after a PONG proves it works, otherwise it falls back to the WebSocket automatically. The PC releases all buttons after 500 ms of silence, so a lost packet can never leave a button stuck. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
+## Status
+AstroPlay is young. The protocol, the PC server and the layout logic are covered by automated tests; the first real-device checklist is in [docs/TESTING.md](docs/TESTING.md). Please [open an issue](../../issues/new/choose) for anything that misbehaves.
 
 ## Build from source
 ```bash
 # PC (Windows, Python 3.10+)
 pip install -r server/requirements.txt
-cd server && python -m astroplay            # add --mock to run without the driver
+cd server && python -m astroplay           # add --mock to run without the driver
 python -m unittest discover -s tests
 
 # Android (JDK 17)
 cd android && ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
-No phone? `python server/sim_phone.py "<pairing link>" --udp` pretends to be one.
+No phone at hand? `python server/sim_phone.py "<pairing link>" --udp` pretends to be one.
 
-## Releasing from GitHub
-1. Push the repo; **Actions** builds both apps on every push (artifacts are attached to the run).
-2. `git tag v1.0.0 && git push origin v1.0.0` → the workflow builds, tests and publishes a **Release** with the APK, the exe and `SHA256SUMS.txt`.
-3. *(Recommended)* sign the APK with your own key so updates install over older versions:
-   ```bash
-   keytool -genkeypair -v -keystore astroplay.jks -alias astroplay -keyalg RSA -keysize 4096 -validity 10000
-   base64 -w0 astroplay.jks     # paste into the secret ANDROID_KEYSTORE_B64
-   ```
-   Repository secrets: `ANDROID_KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Without them the APK is signed with the debug key (still installable).
-4. The Windows exe is **not code-signed**: SmartScreen / some antivirus may warn about unsigned PyInstaller builds. Publish the SHA-256 (done automatically) or sign with your own certificate.
+## Releasing
+Actions → **Build & Release** → *Run workflow* → enter a version (for example `1.2.0`). The workflow builds both apps, runs the tests, and publishes a Release with download buttons, stable file names and SHA-256 sums.
+Run **Create Android signing key** once (while the repo is private) and store the four secrets it prints, so every APK is signed with the same key and can update the previous one.
 
-## Notes
-- Targets Android 15 (API 35). Targeting API 37 later requires the `ACCESS_LOCAL_NETWORK` runtime permission.
-- ViGEmBus is retired upstream (last release 1.22.0) but still works on Windows 10/11; [VIIPER](https://github.com/Alia5/VIIPER) is the successor to evaluate.
-- Local traffic is not encrypted — use trusted networks. A 16-hex pairing code is required to connect.
+## Privacy & security
+No accounts, ads or analytics. Traffic stays on your local network (or the USB cable) and is **not encrypted**, so use networks you trust. A 16-character pairing code is required to connect; create a new one any time from the PC app.
 
-## Licences
-MIT. Icons: Lucide (ISC). Fonts: Exo 2, Scheherazade New, JetBrains Mono (SIL OFL). Libraries: OkHttp, ZXing (Apache-2.0), websockets (BSD), vgamepad (MIT), segno (BSD), psutil (BSD). ViGEmBus (BSD-3) is downloaded from its official release.
-AstroPlay is an independent project, not affiliated with other "remote gamepad" apps.
+## Credits & licences
+MIT licence. Icons: [Lucide](https://lucide.dev) (ISC). Fonts: Exo 2, Scheherazade New, JetBrains Mono (SIL OFL). Libraries: OkHttp and ZXing (Apache-2.0), websockets, segno, psutil (BSD), vgamepad (MIT). The ViGEmBus driver is downloaded from its official release.
+FlightGear is an independent open-source project; its logo belongs to its authors. AstroPlay has no affiliation with or endorsement from FlightGear or any other "remote gamepad" app.

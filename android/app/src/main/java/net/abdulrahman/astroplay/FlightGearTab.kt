@@ -71,6 +71,34 @@ fun displayRotation(ctx: Context): Int {
 @Suppress("DEPRECATION")
 private fun legacyRotation(a: android.app.Activity): Int = a.windowManager.defaultDisplay.rotation
 
+/** keep the FlightGear address in step with the paired PC (DHCP can change it) unless the user typed a custom one */
+fun syncFgHost() {
+    val ph = Settings.pairing?.host ?: return
+    if (Settings.fgHostAuto && ph != "127.0.0.1" && ph != Settings.fgHost) { Settings.fgHost = ph; Settings.save() }
+}
+
+/** the paired PC's address if it differs from the one currently typed */
+fun suggestedPcHost(): String? {
+    val ph = Settings.pairing?.host ?: return null
+    return if (ph != "127.0.0.1" && ph != Settings.fgHost) ph else null
+}
+
+fun usePairedHost() { Settings.pairing?.host?.let { Settings.fgHost = it; Settings.fgHostAuto = true; Settings.save() } }
+
+@Composable
+fun FgDiagBox(modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val d = FlightGearService.diag
+    if (d.isEmpty()) return
+    val sug = suggestedPcHost()
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(p.bg).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Txt(S.t("fg_diag_$d"), Ty.Small, color = if (d == "ok") Hud.green else p.text)
+        if (sug != null && (d == "ip_mismatch" || d == "pc_unreachable")) {
+            PButton("${S.t("fg_use_pc")}  ${ltr(sug)}", { usePairedHost(); FlightGearService.start(Settings.fgHost, Settings.fgPort) }, icon = R.drawable.ic_wifi)
+        }
+    }
+}
+
 fun copyToClipboard(ctx: Context, text: String) {
     (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("AstroPlay", text))
     Toast.makeText(ctx, S.t("fg_copied"), Toast.LENGTH_SHORT).show()
@@ -84,7 +112,7 @@ fun FlightGearTab(onFly: () -> Unit) {
     val p = LocalPalette.current
     val ctx = LocalContext.current
     val conn = FlightGearService.conn
-    LaunchedEffect(Unit) { if (Settings.fgHost.isBlank()) Settings.pairing?.host?.let { if (it != "127.0.0.1") Settings.fgHost = it } }
+    LaunchedEffect(Settings.pairing) { syncFgHost() }
     val err = FlightGearService.lastError
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -105,9 +133,15 @@ fun FlightGearTab(onFly: () -> Unit) {
             }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {           // IP / port are always left-to-right
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(Settings.fgHost, { Settings.fgHost = it.trim() }, label = { Txt(S.t("fg_ip"), Ty.Tiny, mono = true) }, singleLine = true, modifier = Modifier.weight(2f))
+                    OutlinedTextField(Settings.fgHost, { Settings.fgHost = it.trim(); Settings.fgHostAuto = false }, label = { Txt(S.t("fg_ip"), Ty.Tiny, mono = true) }, singleLine = true, modifier = Modifier.weight(2f))
                     OutlinedTextField(Settings.fgPort.toString(), { Settings.fgPort = it.filter(Char::isDigit).take(5).toIntOrNull() ?: 0 }, label = { Txt(S.t("fg_port"), Ty.Tiny, mono = true) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                }
+            }
+            suggestedPcHost()?.let { ph ->
+                Row(Modifier.padding(top = 6.dp).clip(RoundedCornerShape(8.dp)).clickable { usePairedHost() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Ic(R.drawable.ic_wifi, tint = Hud.amber, size = 16.dp)
+                    Txt("${S.t("fg_use_pc")}  ${ltr(ph)}", Ty.Small, color = Hud.amber, bold = true)
                 }
             }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -115,6 +149,7 @@ fun FlightGearTab(onFly: () -> Unit) {
                     FgConn.Disconnected -> PButton(S.t("fg_connect"), { Settings.save(); FlightGearService.start(Settings.fgHost, Settings.fgPort) }, icon = R.drawable.ic_wifi)
                     FgConn.Connecting -> {
                         PButton(S.t("fg_retry"), { Settings.save(); FlightGearService.start(Settings.fgHost, Settings.fgPort) }, icon = R.drawable.ic_rotate_ccw)
+                        PButton(S.t("fg_diag"), { FlightGearService.diagnose() }, filled = false, icon = R.drawable.ic_info)
                         PButton(S.t("fg_cancel"), { FlightGearService.stop() }, filled = false)
                     }
                     FgConn.Connected -> PButton(S.t("fg_disconnect"), { FlightGearService.stop() }, filled = false, icon = R.drawable.ic_unplug)
@@ -122,6 +157,7 @@ fun FlightGearTab(onFly: () -> Unit) {
                 PButton(S.t(if (conn == FgConn.Connected) "fg_fly" else "fg_fly_preview"), { Settings.save(); onFly() }, icon = R.drawable.ic_plane, filled = conn == FgConn.Connected)
             }
         }
+        if (conn != FgConn.Connected) FgDiagBox()
         if (conn == FgConn.Connected) Card {
             val t = FlightGearService
             Txt(ltr("IAS ${fgFmt(t.num(FgPaths.IAS))} kt   ALT ${fgFmt(t.num(FgPaths.ALT))} ft   HDG ${fgFmt(t.num(FgPaths.HDG))}°"), Ty.Small, color = p.highlight, mono = true)
@@ -173,7 +209,7 @@ private fun Cockpit(onExit: () -> Unit) {
     val conn = FlightGearService.conn
     BackHandler { onExit() }
 
-    LaunchedEffect(Unit) { if (FlightGearService.conn == FgConn.Disconnected) FlightGearService.start(Settings.fgHost, Settings.fgPort) }
+    LaunchedEffect(Unit) { syncFgHost(); if (FlightGearService.conn == FgConn.Disconnected) FlightGearService.start(Settings.fgHost, Settings.fgPort) }
     LaunchedEffect(page) { FlightGearService.watch(pageWatch(page)) }
     DisposableEffect(Unit) { onDispose { FlightGearService.neutral(); FlightGearService.watch(emptyList()) } }
     LaunchedEffect(conn) {                                           // pick up the real flaps position when we connect
@@ -308,7 +344,14 @@ private fun RowScope.CenterPanel(
                         Txt(if (t.conn == FgConn.Connecting) "CONNECTING…" else "DISCONNECTED", Ty.Heading, color = Hud.amber, mono = true, bold = true)
                         Txt("${Settings.fgHost}:${Settings.fgPort}", Ty.Small, color = Hud.muted, mono = true)
                         if (t.lastError.isNotEmpty()) Txt(t.lastError, Ty.Tiny, color = Hud.muted, mono = true)
-                        PButton("RETRY", { FlightGearService.start(Settings.fgHost, Settings.fgPort) }, icon = R.drawable.ic_rotate_ccw)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PButton("RETRY", { FlightGearService.start(Settings.fgHost, Settings.fgPort) }, icon = R.drawable.ic_rotate_ccw)
+                            PButton(S.t("fg_diag"), { FlightGearService.diagnose() }, filled = false, icon = R.drawable.ic_info)
+                        }
+                        suggestedPcHost()?.let { ph ->
+                            PButton("USE ${ltr(ph)}", { usePairedHost(); FlightGearService.start(Settings.fgHost, Settings.fgPort) }, filled = false, icon = R.drawable.ic_wifi)
+                        }
+                        FgDiagBox(Modifier.padding(horizontal = 8.dp))
                     }
                 }
             }
@@ -336,7 +379,7 @@ private fun FgSettingsDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(host, { host = it.trim() }, label = { Txt(S.t("fg_ip"), Ty.Tiny, mono = true) }, singleLine = true, modifier = Modifier.weight(2f))
+                    OutlinedTextField(host, { host = it.trim(); Settings.fgHostAuto = (host == Settings.pairing?.host) }, label = { Txt(S.t("fg_ip"), Ty.Tiny, mono = true) }, singleLine = true, modifier = Modifier.weight(2f))
                     OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, label = { Txt(S.t("fg_port"), Ty.Tiny, mono = true) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                 }

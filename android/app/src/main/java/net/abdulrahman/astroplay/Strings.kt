@@ -50,6 +50,12 @@ object S {
         "fg_calibrate" to "Calibrate", "fg_log" to "Diagnostics",
         "ready" to "Ready", "tilt_badge" to "Tilt", "reset_default" to "Reset to default", "play" to "Play", "edit" to "Edit", "duplicate" to "Copy",
         "new_layout_card" to "New layout", "empty_custom" to "No custom layouts yet",
+        "fg_use_pc" to "Use the paired PC address", "fg_diag" to "Diagnose",
+        "fg_diag_running" to "Checking the connection…",
+        "fg_diag_ok" to "The address answers. If it still fails, check the Diagnostics log in the settings.",
+        "fg_diag_ip_mismatch" to "The saved address is out of date: your PC answers at another address. Tap the button below to use it.",
+        "fg_diag_port_closed" to "The PC is reachable but FlightGear's web port is closed. Start FlightGear with --httpd=8080, or allow port 8080 in Windows Firewall (private network).",
+        "fg_diag_pc_unreachable" to "Nothing answers at this address. Check the IP, that the phone and PC are on the same Wi-Fi, and that the PC is awake.",
     )
 
     private val ar = mapOf(
@@ -94,5 +100,12 @@ object S {
         "fg_calibrate" to "معايرة", "fg_log" to "التشخيص",
         "ready" to "جاهز", "tilt_badge" to "إمالة", "reset_default" to "إعادة الافتراضي", "play" to "تشغيل", "edit" to "تعديل", "duplicate" to "نسخ",
         "new_layout_card" to "تخطيط جديد", "empty_custom" to "لا توجد تخطيطات خاصة بعد",
+    )
+        "fg_use_pc" to "استخدم عنوان الكمبيوتر المقترن", "fg_diag" to "تشخيص",
+        "fg_diag_running" to "جارٍ فحص الاتصال…",
+        "fg_diag_ok" to "العنوان يستجيب. إن استمرت المشكلة راجع سجل التشخيص في الإعدادات.",
+        "fg_diag_ip_mismatch" to "العنوان المحفوظ قديم: الكمبيوتر يستجيب على عنوان آخر. اضغط الزر أدناه لاستخدامه.",
+        "fg_diag_port_closed" to "الكمبيوتر متاح لكن منفذ الويب الخاص بـ FlightGear مغلق. شغّل FlightGear بالخيار --httpd=8080، أو اسمح بالمنفذ 8080 في جدار حماية ويندوز (الشبكة الخاصة).",
+        "fg_diag_pc_unreachable" to "لا أحد يستجيب على هذا العنوان. راجع الـ IP، وأن الهاتف والكمبيوتر على نفس شبكة Wi-Fi، وأن الكمبيوتر غير نائم.",
     )
 }

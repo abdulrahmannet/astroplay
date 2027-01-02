@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import VERSION, config, driver, usb
+from . import VERSION, config, driver, usb, wintitle
 from .net import GamepadServer
 from .netinfo import lan_ips, pairing_uri, qr_path
 from .pad import check_driver
@@ -88,6 +88,7 @@ class Core:
         http, tel = self.cfg.get("fg_http_port", 8080), self.cfg.get("fg_port", 5401)
         st.update(http_port=http, telnet_port=tel, http_ok=self.fg_http_ok, telnet_ok=bool(st["connected"]),
                   args=f"--httpd={http} --telnet={tel}",
+                  fw_cmd=f'netsh advfirewall firewall add rule name="FlightGear web" dir=in action=allow protocol=TCP localport={http} profile=private',
                   presets={k: {"name": v["name"], "desc_en": v.get("desc_en", ""), "desc_ar": v.get("desc_ar", "")} for k, v in self.fg.p["presets"].items()})
         return st
 
@@ -128,6 +129,8 @@ class Core:
             for k in ("theme", "lang"):
                 if body.get(k) in (("light", "dark", "system") if k == "theme" else ("ar", "en")):
                     c[k] = body[k]
+            if "theme" in body:
+                wintitle.apply(c["theme"], wait=2.0)
             if "usb_auto" in body:
                 c["usb_auto"] = bool(body["usb_auto"])
             if "autostart" in body:

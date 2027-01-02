@@ -9,7 +9,7 @@ import sys
 import time
 import urllib.request
 
-from . import VERSION, config, launcher
+from . import VERSION, config, launcher, wintitle
 from .flightgear import FGBridge
 from .net import GamepadServer
 from .pad import make_pad_factory
@@ -86,6 +86,7 @@ def main(argv=None) -> int:
         elif not a.background:
             profile = launcher.new_profile_dir()
             proc = launcher.open_window(url, profile)
+            wintitle.apply(cfg.get("theme", "light"))
         while not core.quit_event.is_set():
             if proc is not None and proc.poll() is not None:   # window closed -> quit
                 break

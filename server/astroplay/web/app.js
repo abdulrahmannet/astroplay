@@ -30,7 +30,9 @@
       fg_how: "شغّل FlightGear بهذه الخيارات من المشغّل:", fg_path: "Settings → Additional Settings", fg_preset: "نوع الطائرة", fg_enable: "تفعيل الربط",
       fg_note: "FlightGear مشروع مفتوح المصدر مستقل، وشعاره لأصحابه. لا توجد أي تبعية أو رعاية.",
       fg_adv: "إعدادات متقدمة (المنافذ)", fg_http: "منفذ HTTP", fg_tel: "منفذ Telnet", fg_apply: "تطبيق", fg_phi: "فتح خريطة Phi",
-      fg_phi_hint: "تعمل عندما يكون FlightGear مشغّلاً.", fg_preset_why: "يغيّر عدد المحركات وعائلة الطيار الآلي التي يستخدمها الجسر:",
+      fg_phi_hint: "تعمل عندما يكون FlightGear مشغّلاً.",
+      fg_http_warn: "FlightGear متصل عبر Telnet لكن خادم الويب (HTTP) لا يستجيب، والهاتف يحتاجه. شغّل FlightGear بالخيار httpd كما هو موضّح، أو سمح بالمنفذ في جدار الحماية.",
+      fg_fw_btn: "إرشادات الجدار للمنفذ", fg_preset_why: "يغيّر عدد المحركات وعائلة الطيار الآلي التي يستخدمها الجسر:",
     },
     en: {
       connect: "Connect", devices: "Connected devices", version: "Version", settings: "Settings",
@@ -58,7 +60,9 @@
       fg_how: "Start FlightGear with these options from the launcher:", fg_path: "Settings → Additional Settings", fg_preset: "Aircraft type", fg_enable: "Enable bridge",
       fg_note: "FlightGear is an independent open-source project; its logo belongs to its authors. No affiliation or endorsement.",
       fg_adv: "Advanced (ports)", fg_http: "HTTP port", fg_tel: "Telnet port", fg_apply: "Apply", fg_phi: "Open Phi map",
-      fg_phi_hint: "Works while FlightGear is running.", fg_preset_why: "Changes the number of engines and the autopilot family the bridge uses:",
+      fg_phi_hint: "Works while FlightGear is running.",
+      fg_http_warn: "FlightGear is connected over Telnet but its web server (HTTP) is not answering, and the phone needs it. Start FlightGear with the httpd option shown here, or allow the port in the firewall.",
+      fg_fw_btn: "Firewall help for this port", fg_preset_why: "Changes the number of engines and the autopilot family the bridge uses:",
     },
   };
 
@@ -227,6 +231,7 @@
       <div class="field col-field"><div class="row" style="justify-content:space-between;width:100%"><span>${t("fg_preset")}</span>
         <select data-act="fg_preset">${Object.entries(f.presets).map(([k, p]) => `<option value="${esc(k)}" ${k === f.preset ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>
         <p class="muted small">${t("fg_preset_why")} ${esc(desc || "")}</p></div>
+      ${f.enabled && f.telnet_ok && f.http_ok === false ? `<p class="note-warn">${t("fg_http_warn")}</p>` : ""}
       <p class="muted" style="margin-top:8px">${t("fg_how")} <span class="pill-ltr" dir="ltr">${esc(t("fg_path"))}</span></p>
       <div class="codebox" dir="ltr"><code>${esc(f.args)}</code>
         <button class="btn ghost small" data-act="fg_copy">${ic("copy")}${t("copy")}</button></div>
@@ -234,7 +239,7 @@
         <div class="row" style="margin-top:8px"><label class="muted">${t("fg_http")} <input type="number" min="1" max="65535" id="fg-http" value="${f.http_port}"></label>
           <label class="muted">${t("fg_tel")} <input type="number" min="1" max="65535" id="fg-tel" value="${f.telnet_port}"></label>
           <button class="btn ghost small" data-act="fg_ports">${t("fg_apply")}</button></div></details>
-      <div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="fg_phi" ${f.http_ok ? "" : "disabled"}>${ic("monitor")}${t("fg_phi")}</button>
+      <div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="fg_fw">${t("fg_fw_btn")}</button><button class="btn ghost small" data-act="fg_phi" ${f.http_ok ? "" : "disabled"}>${ic("monitor")}${t("fg_phi")}</button>
         ${f.http_ok ? "" : `<span class="muted small">${t("fg_phi_hint")}</span>`}</div>
       <hr class="soft"><p class="muted tiny">${t("fg_note")}</p></section>`;
   }
@@ -268,7 +273,7 @@
   function fwModal() {
     return `<div class="scrim" data-act="scrim"><div class="card modal" role="dialog" aria-modal="true">
       <h2>${t("fw_title")}</h2><p class="muted">${t("fw_body")}</p>
-      <div class="codebox" dir="ltr"><code class="wrap">${esc(S.firewall_cmd)}</code></div>
+      <div class="codebox" dir="ltr"><code class="wrap">${esc(ui.fw === "fg" ? S.fg.fw_cmd : S.firewall_cmd)}</code></div>
       <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn ghost" data-act="fw_copy">${ic("copy")}${t("copy_addr")}</button>
         <span class="row"><button class="btn ghost" data-act="fw_open">${t("fw_open")}</button><button class="btn" data-act="close">${t("close")}</button></span></div></div></div>`;
   }
@@ -326,8 +331,9 @@
       else if (a === "copy_addr") await copy(`${S.ip}:${S.ws_port}`);
       else if (a === "copy_link") await copy(S.uri);
       else if (a === "fg_copy") await copy(S.fg.args);
-      else if (a === "fw_copy") await copy(S.firewall_cmd);
-      else if (a === "fw") { ui.fw = true; render(); }
+      else if (a === "fw_copy") await copy(ui.fw === "fg" ? S.fg.fw_cmd : S.firewall_cmd);
+      else if (a === "fg_fw") { ui.fw = "fg"; render(); }
+      else if (a === "fw") { ui.fw = "wifi"; render(); }
       else if (a === "fw_open") { const r = await api("firewall_open", {}); if (!r.ok) toast(r.msg || "—"); }
       else if (a === "settings") { ui.modal = true; render(); }
       else if (a === "close" || a === "scrim") { ui.modal = false; ui.fw = false; ui.rename = null; render(); }

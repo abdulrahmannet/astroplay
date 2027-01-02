@@ -28,6 +28,7 @@ object Settings {
 
     // FlightGear screen
     var fgHost by mutableStateOf("")
+    var fgHostAuto by mutableStateOf(true)         // true: follow the paired PC's address automatically
     var fgPort by mutableStateOf(8080)
     var fgInvertPitch by mutableStateOf(false)
     var fgSens by mutableFloatStateOf(1.0f)       // stick sensitivity multiplier 0.5..1.5
@@ -51,6 +52,7 @@ object Settings {
         opacity = sp.getFloat("opacity", 0.92f)
         connMode = sp.getString("connMode", "wifi") ?: "wifi"
         fgHost = sp.getString("fgHost", "") ?: ""
+        fgHostAuto = sp.getBoolean("fgHostAuto", true)
         fgPort = sp.getInt("fgPort", 8080)
         fgInvertPitch = sp.getBoolean("fgInvertPitch", false)
         fgSens = sp.getFloat("fgSens", 1.0f)
@@ -72,7 +74,7 @@ object Settings {
             .putFloat("sensitivity", sensitivity).putFloat("deadzone", deadzone)
             .putBoolean("invert", invert).putBoolean("keepOn", keepOn).putFloat("opacity", opacity)
             .putString("connMode", connMode)
-            .putString("fgHost", fgHost).putInt("fgPort", fgPort).putBoolean("fgInvertPitch", fgInvertPitch)
+            .putString("fgHost", fgHost).putBoolean("fgHostAuto", fgHostAuto).putInt("fgPort", fgPort).putBoolean("fgInvertPitch", fgInvertPitch)
             .putFloat("fgSens", fgSens).putFloat("fgDead", fgDead).putBoolean("fgHaptic", fgHaptic)
             .putBoolean("fgLeftHanded", fgLeftHanded).putBoolean("fgTelnetEnabled", fgTelnetEnabled).putInt("fgTelnetPort", fgTelnetPort).putBoolean("fgTilt", fgTilt)
         pairing?.let { e.putString("p_host", it.host).putInt("p_ws", it.wsPort).putInt("p_udp", it.udpPort).putString("p_token", it.token).putString("p_name", it.name) }
